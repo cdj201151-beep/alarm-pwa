@@ -1,6 +1,6 @@
 {
-  "name": "Alarm · 排班自动闹钟",
-  "short_name": "Alarm",
+  "name": "盖雅闹钟 · 排班自动闹钟",
+  "short_name": "盖雅闹钟",
   "description": "倒班与排班自动闹钟工具，支持截图识别导入排班、提前提醒与二次提醒，本地保存，无需账号授权。",
   "lang": "zh-CN",
   "start_url": "./index.html",

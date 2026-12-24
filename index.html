@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Alarm">
+<meta name="apple-mobile-web-app-title" content="盖雅闹钟">
 <meta name="theme-color" content="#F2F2F7">
-<title>Alarm · 排班自动闹钟</title>
+<title>盖雅闹钟 · 排班自动闹钟</title>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
@@ -218,7 +218,7 @@ var ICON = {
 var KEY = 'alarm_pwa_v1';
 var defaultState = function(){
   return {
-    profile: { name: '林知行', store: '示例门店' },
+    profile: { name: '蔡一铭', store: '示例门店' },
     settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true },
     shifts: [],
     logs: []
@@ -238,6 +238,8 @@ function load(){
       state.settings = Object.assign(defaultState().settings, d.settings || {});
       state.shifts = Array.isArray(d.shifts) ? d.shifts : [];
       state.logs = Array.isArray(d.logs) ? d.logs : [];
+      // 一次性迁移：旧版默认姓名「林知行」更新为「蔡一铭」
+      if (state.profile.name === '林知行') { state.profile.name = '蔡一铭'; save(); }
     } else {
       seedDemo();
     }
@@ -364,7 +366,7 @@ function renderShifts(){
     '<button class="circ" data-action="refresh" title="刷新">' + ICON.refresh + '</button>' +
     '<button class="circ" data-action="addShift" title="添加排班">' + ICON.plus + '</button>' +
   '</div>';
-  html += '<h1>Alarm</h1>';
+  html += '<h1>盖雅闹钟</h1>';
 
   html += '<div class="card">' +
     '<div class="row"><div><div class="name">' + esc(state.profile.name) + '</div><div class="sub">' + esc(state.profile.store) + '</div></div>' +
@@ -661,7 +663,7 @@ function sheetShotImport(){
 
 /* ================= 导出 ICS ================= */
 function exportICS(){
-  var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Alarm PWA//CN','CALSCALE:GREGORIAN'];
+  var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//盖雅闹钟//CN','CALSCALE:GREGORIAN'];
   var dnow = new Date();
   var stamp = dnow.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
   state.shifts.forEach(function(s){
@@ -678,7 +680,7 @@ function exportICS(){
   lines.push('END:VCALENDAR');
   var blob = new Blob([lines.join('\r\n')], { type:'text/calendar;charset=utf-8' });
   var url = URL.createObjectURL(blob);
-  var a = document.createElement('a'); a.href=url; a.download='Alarm闹钟.ics'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  var a = document.createElement('a'); a.href=url; a.download='盖雅闹钟.ics'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
   toast('已导出 .ics，导入系统日历后关闭网页也能响');
   log('导出 ICS 日历');
@@ -743,7 +745,7 @@ document.addEventListener('click', function(e){
   if (a === 'exportLogs'){
     var txt = state.logs.join('\n') || '暂无日志';
     var b = new Blob([txt], {type:'text/plain;charset=utf-8'}), u = URL.createObjectURL(b);
-    var l = document.createElement('a'); l.href=u; l.download='Alarm诊断日志.txt'; document.body.appendChild(l); l.click(); document.body.removeChild(l);
+    var l = document.createElement('a'); l.href=u; l.download='盖雅闹钟诊断日志.txt'; document.body.appendChild(l); l.click(); document.body.removeChild(l);
     setTimeout(function(){URL.revokeObjectURL(u);}, 3000);
     return;
   }
