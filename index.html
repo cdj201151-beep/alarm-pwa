@@ -446,6 +446,7 @@ function renderSettings(){
   html += '<div class="sec-title">系统</div><div class="card" style="padding:0">' +
     '<div class="srow" data-action="viewLogs" style="cursor:pointer"><span class="lbl">' + ICON.doc + ' 诊断日志</span><span class="right">' + state.logs.length + ' 条' + ICON.chev + '</span></div>' +
     '<div class="srow" data-action="exportICS" style="cursor:pointer"><span class="lbl">' + ICON.calendar + ' 导出闹钟到系统日历</span><span class="right">' + ICON.chev + '</span></div>' +
+    '<div class="hint" style="margin:0 14px 10px">导入 .ics 后，请在手机「设置 → 通知 → 日历」里允许通知，到点才会弹出提醒</div>' +
     '<div class="srow" data-action="clearData" style="cursor:pointer"><span class="lbl" style="color:var(--red)">清空全部数据</span><span class="right">' + ICON.chev + '</span></div>' +
   '</div>';
 
@@ -663,27 +664,39 @@ function sheetShotImport(){
 
 /* ================= 导出 ICS ================= */
 function exportICS(){
-  var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//盖雅闹钟//CN','CALSCALE:GREGORIAN'];
+  var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//盖雅闹钟//CN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:盖雅闹钟','X-WR-TIMEZONE:Asia/Shanghai'];
   var dnow = new Date();
   var stamp = dnow.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  var lead = state.settings.leadMin || 60;
+  var gap = state.settings.secondGap || 15;
+  function fmtUTC(x){ return x.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'; }
+  function mkAlarm(uid, mins, desc){
+    lines.push('BEGIN:VALARM','UID:'+uid,'ACTION:DISPLAY','TRIGGER:-PT'+mins+'M','DESCRIPTION:'+desc,'END:VALARM');
+  }
+  var count = 0;
   state.shifts.forEach(function(s){
     if (s.alarm === false || shiftIsRest(s)) return;
     var dt = dateObj(s.date);
-    var t1 = toMin(s.start) - (state.settings.leadMin || 60);
-    var dayOffset = 0;
-    if (t1 < 0) { t1 += 1440; dayOffset = -1; }
-    var a = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()+dayOffset, Math.floor(t1/60), t1%60);
-    var b = new Date(a.getTime() + 10*60000);
-    function fmt(x){ return x.getFullYear()+pad2(x.getMonth()+1)+pad2(x.getDate())+'T'+pad2(x.getHours())+pad2(x.getMinutes())+'00'; }
-    lines.push('BEGIN:VEVENT','UID:'+s.id+'@alarm-pwa','DTSTAMP:'+stamp,'DTSTART:'+fmt(a),'DTEND:'+fmt(b),'SUMMARY:'+(s.name+' 上班闹钟'),'DESCRIPTION:'+(s.date+' '+s.start+'-'+s.end),'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT0M','DESCRIPTION:上班闹钟','END:VALARM','END:VEVENT');
+    var st = toMin(s.start), en = toMin(s.end);
+    var a = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), Math.floor(st/60), st%60);
+    var b = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), Math.floor(en/60), en%60);
+    if (b <= a) b = new Date(b.getTime() + 1440*60000); // 跨夜班
+    var uid = String(s.id).replace(/[^a-zA-Z0-9-]/g,'') + '@gaia-alarm';
+    lines.push('BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+stamp,'DTSTART:'+fmtUTC(a),'DTEND:'+fmtUTC(b),
+      'SUMMARY:'+(s.name+' 上班闹钟'),
+      'DESCRIPTION:'+(s.date+' 班次 '+s.start+'-'+s.end+'；上班前 '+lead+' 分提醒'+(state.settings.secondOn?'，二次提醒 +'+gap+' 分':'')));
+    mkAlarm(uid+'-a1', lead, s.name+' 上班闹钟（提前 '+lead+' 分钟）');
+    if (state.settings.secondOn) mkAlarm(uid+'-a2', Math.max(1, lead - gap), s.name+' 二次提醒');
+    lines.push('END:VEVENT');
+    count++;
   });
   lines.push('END:VCALENDAR');
   var blob = new Blob([lines.join('\r\n')], { type:'text/calendar;charset=utf-8' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a'); a.href=url; a.download='盖雅闹钟.ics'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
-  toast('已导出 .ics，导入系统日历后关闭网页也能响');
-  log('导出 ICS 日历');
+  toast(count ? '已导出 '+count+' 个班次，导入系统日历后请允许日历通知' : '暂无可导出的排班闹钟');
+  log('导出 ICS 日历（'+count+' 条）');
 }
 
 /* ================= 事件分发 ================= */
