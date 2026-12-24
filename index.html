@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Alarm">
+<meta name="theme-color" content="#F2F2F7">
+<title>Alarm · 排班自动闹钟</title>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --text:#111827; --sub:#8E8E93; --sub2:#6B7280;
+  --line:#ECECF0; --chip:#F2F2F7; --teal:#00B8C8; --teal-ink:#009AA8; --teal-soft:#E2F7F9;
+  --orange:#FF9500; --orange-soft:#FFF2E2; --purple:#7C5CFF; --purple-soft:#F0ECFF;
+  --blue:#2A84FF; --blue-soft:#E8F1FF; --green:#22B573; --red:#FF3B30;
+  --shadow:0 1px 2px rgba(17,24,39,.04), 0 6px 18px rgba(17,24,39,.05);
+  --nav-bg:rgba(255,255,255,.86);
+}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text)}
+#app{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
+#view{padding:calc(14px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.circ{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;color:var(--text);border:1px solid var(--line)}
+.circ:active{transform:scale(.94)}
+.circ svg{width:22px;height:22px}
+h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.6px;margin:2px 2px 16px}
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sub{font-size:12.5px;color:var(--sub)}
+.teal{color:var(--teal-ink)}
+.name{font-size:19px;font-weight:800}
+.badge{display:inline-flex;align-items:center;gap:4px;background:var(--teal-soft);color:var(--teal-ink);font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.badge svg{width:14px;height:14px}
+.divider{height:1px;background:var(--line);margin:13px 0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}
+.stat .k{font-size:12.5px;color:var(--sub);margin-bottom:4px}
+.stat .v{font-size:22px;font-weight:800;line-height:1.1}
+.stat .v.sm{font-size:18px}
+.stat.right{text-align:right}
+.sync-row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--sub)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:5px;vertical-align:1px}
+.btn-row{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;padding:13px 10px;border-radius:14px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn svg{width:18px;height:18px}
+.btn.teal{background:var(--teal);color:#fff}
+.btn.teal:active{background:var(--teal-ink)}
+.btn.chip{background:var(--chip);color:var(--sub2)}
+.btn.chip.red{color:var(--red)}
+.btn.ghost{background:var(--chip);color:var(--text)}
+.btn.outline{border:1px solid var(--line);background:var(--card)}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.btn.sm{padding:10px 12px;font-size:14px;border-radius:12px}
+.banner{display:flex;align-items:center;gap:10px;background:var(--orange-soft);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;font-weight:600;color:#8A5A12}
+.banner svg{width:20px;height:20px;flex-shrink:0;color:var(--orange)}
+.banner .bt{margin-left:auto;background:var(--orange);color:#fff;font-size:13px;font-weight:700;padding:7px 14px;border-radius:999px;white-space:nowrap}
+.seg{display:flex;background:#E5E5EA;border-radius:13px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;padding:9px 0;border-radius:10px;font-size:14px;font-weight:700;color:var(--sub2)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.scard{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.scard .d{width:52px;flex-shrink:0}
+.scard .d b{display:block;font-size:17px;font-weight:800;line-height:1.2}
+.scard .d span{font-size:12px;color:var(--sub)}
+.scard .bar{width:4px;height:38px;border-radius:99px;flex-shrink:0}
+.scard .info{flex:1;min-width:0}
+.scard .t{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:800}
+.scard .t .dur{font-size:12px;color:var(--sub);font-weight:500}
+.scard .t .today{background:var(--teal-soft);color:var(--teal-ink);font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px}
+.scard .rng{font-size:13.5px;color:var(--sub2);margin-top:2px}
+.alarm-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--chip);color:var(--sub)}
+.alarm-btn svg{width:20px;height:20px}
+.alarm-btn.on{color:#fff}
+.alarm-btn.orange{background:var(--orange)}
+.alarm-btn.purple{background:var(--purple)}
+.alarm-btn.teal{background:var(--teal)}
+.empty{text-align:center;color:var(--sub);font-size:14px;padding:26px 16px}
+.sec-title{font-size:14px;font-weight:700;color:var(--sub);margin:18px 6px 8px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
+.srow .lbl{font-size:15.5px;font-weight:600;display:flex;align-items:center;gap:10px}
+.srow .lbl svg{width:22px;height:22px;color:var(--text)}
+.srow small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:2px}
+.srow .right{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:15px}
+.srow + .srow{border-top:1px solid var(--line)}
+.avatar{width:50px;height:50px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.avatar svg{width:30px;height:30px}
+/* bottom tabbar */
+#tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:4px;background:var(--nav-bg);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:999px;padding:6px;z-index:40}
+#tabbar button{display:flex;align-items:center;gap:7px;padding:10px 20px;border-radius:999px;color:var(--sub2);font-size:14px;font-weight:700}
+#tabbar button svg{width:21px;height:21px}
+#tabbar button.on{background:var(--blue-soft);color:var(--blue)}
+/* sheet */
+#mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:60;display:none;align-items:flex-end;justify-content:center}
+#mask.show{display:flex}
+#sheet{width:min(480px,100%);max-height:90vh;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 12px}
+.sh-head b{font-size:19px;font-weight:800}
+.sh-head .close{width:32px;height:32px;border-radius:50%;background:var(--chip);color:var(--sub2);display:flex;align-items:center;justify-content:center;font-size:18px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin:0 4px 6px}
+.field input[type=text],.field input[type=number],.field input[type=date],.field input[type=time],.field textarea,.field select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.field textarea{min-height:110px;resize:vertical;line-height:1.5}
+.field input:focus,.field textarea:focus{border-color:var(--teal)}
+.field .hint{font-size:12px;color:var(--sub);margin:6px 4px 0;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet-actions{display:flex;gap:10px;margin-top:16px}
+.sheet-actions .btn{flex:1}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:30px;height:30px;border-radius:9px;background:var(--chip);font-size:18px;font-weight:700;color:var(--teal-ink)}
+.stepper span{min-width:44px;text-align:center;font-weight:700;font-size:14px}
+.switch{width:48px;height:29px;border-radius:99px;background:#D1D1D6;position:relative;flex-shrink:0;transition:background .2s}
+.switch i{position:absolute;top:2px;left:2px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.switch.on{background:var(--teal)}
+.switch.on i{transform:translateX(19px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--sub2)}
+.chips button.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-ink)}
+/* screenshot import */
+.shot-box{border:1.5px dashed var(--line);border-radius:16px;padding:18px 14px;text-align:center;background:var(--card)}
+.shot-box .shot-ic{width:44px;height:44px;margin:0 auto 8px;border-radius:14px;background:var(--teal-soft);color:var(--teal-ink);display:flex;align-items:center;justify-content:center}
+.shot-box .shot-ic svg{width:24px;height:24px}
+.shot-box b{display:block;font-size:15px;font-weight:700;margin-bottom:4px}
+.shot-box span{display:block;font-size:12px;color:var(--sub);line-height:1.5}
+.shot-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shot-thumbs img{width:60px;height:60px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.ocr-status{font-size:12.5px;color:var(--teal-ink);margin:8px 4px 0;line-height:1.5;min-height:18px}
+.ocr-bar{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 4px 0;display:none}
+.ocr-bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+/* log */
+.logbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.6;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:var(--sub2)}
+/* toast & alarm overlay */
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(10px);bottom:calc(100px + env(safe-area-inset-bottom));background:rgba(17,24,39,.9);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:120;opacity:0;pointer-events:none;transition:all .25s;max-width:86%;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#ringOverlay{position:fixed;inset:0;z-index:200;background:rgba(8,20,24,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
+#ringOverlay.show{display:flex}
+#ringOverlay .ring{width:100px;height:100px;border-radius:50%;background:rgba(0,184,200,.22);display:flex;align-items:center;justify-content:center;margin-bottom:22px;animation:pulse 1.3s infinite}
+#ringOverlay .ring svg{width:50px;height:50px;color:#2BC5D4}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(43,197,212,.35)}50%{transform:scale(1.06);box-shadow:0 0 0 22px rgba(43,197,212,0)}}
+#ringOverlay .atitle{font-size:15px;font-weight:700;color:#8FE3EC;margin-bottom:8px}
+#ringOverlay .aname{font-size:28px;font-weight:800;line-height:1.25;margin-bottom:10px}
+#ringOverlay .abody{font-size:15px;color:rgba(255,255,255,.78);line-height:1.6;margin-bottom:30px}
+#ringOverlay .abtn{width:100%;max-width:300px;padding:16px;border-radius:18px;background:#00B8C8;color:#032428;font-weight:800;font-size:17px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"></div>
+  <nav id="tabbar"></nav>
+</div>
+<div id="mask"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<div id="ringOverlay">
+  <div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 1.6"/><path d="M5 3.5 2.5 6"/><path d="m19 3.5 2.5 2.5"/></svg></div>
+  <div class="atitle" id="ringTitle">上班闹钟</div>
+  <div class="aname" id="ringName"></div>
+  <div class="abody" id="ringBody"></div>
+  <button class="abtn" id="ringStop">知道了，停止响铃</button>
+</div>
+
+<script>
+(function(){
+/* ================= 工具 ================= */
+var $ = function(s, r){ return (r || document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function dateObj(d){ var p = String(d).split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+function fmtDate(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function todayStr(){ return fmtDate(new Date()); }
+function addDays(dstr, n){ var d = dateObj(dstr); d.setDate(d.getDate()+n); return fmtDate(d); }
+function weekStartOf(dstr){ var d = dateObj(dstr); var w = d.getDay(); d.setDate(d.getDate() - w); return fmtDate(d); }
+function mmdd(dstr){ return dstr.slice(5).replace('-', '/'); }
+function mmddDash(dstr){ return dstr.slice(5); }
+var WD = ['周日','周一','周二','周三','周四','周五','周六'];
+function wdOf(dstr){ return WD[dateObj(dstr).getDay()]; }
+function hhmm(d){ return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function toMin(t){ var p = String(t).split(':'); return (+p[0]) * 60 + (+p[1]); }
+function fmtDur(s, e){ var m = toMin(e) - toMin(s); if (m <= 0) m += 1440; return (m / 60).toFixed(1).replace(/\.0$/, '') + 'h'; }
+function shiftIsRest(s){ return (s.name || '').indexOf('休') >= 0 || (s.start === '00:00' && s.end === '00:00'); }
+function shiftColor(s){
+  if (shiftIsRest(s)) return '#C7C7CC';
+  var n = s.name || '';
+  if (/早/.test(n)) return '#FF9500';
+  if (/晚|夜/.test(n)) return '#7C5CFF';
+  if (/中/.test(n)) return '#00B8C8';
+  var palette = ['#FF9500','#7C5CFF','#00B8C8','#34C759','#FF2D55','#5856D6'];
+  var h = 0; for (var i=0;i<n.length;i++) h = (h*31 + n.charCodeAt(i)) % palette.length;
+  return palette[h];
+}
+
+/* ================= 图标 ================= */
+var ICON = {
+  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  alarm: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 4.5c.55 0 1 .45 1 1v3.6l2.3 1.4a1 1 0 1 1-1 1.7l-2.8-1.7a1 1 0 0 1-.5-.86V9.5c0-.55.45-1 1-1zM5.6 2.6 3.2 5a1.4 1.4 0 0 0 2 2l2.4-2.4a1.4 1.4 0 0 0-2-2zm12.8 0a1.4 1.4 0 0 0-2 0l-2.4 2.4a1.4 1.4 0 0 0 2 2L20.8 7a1.4 1.4 0 0 0-2.4-2.4z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2.2l1.3-2h6.9l1.3 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="m9 6 6 6-6 6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="m5 12 4.5 4.5L19 7"/></svg>'
+};
+
+/* ================= 状态 ================= */
+var KEY = 'alarm_pwa_v1';
+var defaultState = function(){
+  return {
+    profile: { name: '林知行', store: '示例门店' },
+    settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true },
+    shifts: [],
+    logs: []
+  };
+};
+var state = defaultState();
+var ui = { tab: 'shifts', seg: 'week', historyOpen: false, notif: 'default' };
+var fired = {};
+var ringing = null;
+
+function load(){
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) {
+      var d = JSON.parse(raw);
+      state.profile = Object.assign(defaultState().profile, d.profile || {});
+      state.settings = Object.assign(defaultState().settings, d.settings || {});
+      state.shifts = Array.isArray(d.shifts) ? d.shifts : [];
+      state.logs = Array.isArray(d.logs) ? d.logs : [];
+    } else {
+      seedDemo();
+    }
+  } catch(e){ state = defaultState(); seedDemo(); }
+}
+function seedDemo(){
+  var ws = weekStartOf(todayStr());
+  var demo = [
+    [0,'早班','09:30','17:00'], [1,'早班','09:30','17:00'],
+    [2,'晚班','14:00','22:00'], [3,'早班','09:30','17:00'],
+    [4,'休息',null,null], [5,'晚班','14:00','22:00'], [6,'早班','09:30','17:00']
+  ];
+  demo.forEach(function(x, i){
+    var date = addDays(ws, x[0]);
+    var rest = x[1] === '休息';
+    state.shifts.push({ id: uid(), date: date, name: x[1], start: rest ? '00:00' : x[2], end: rest ? '00:00' : x[3], alarm: (!rest && i < 4) });
+  });
+  save();
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+function log(msg){ state.logs.push(new Date().toLocaleString('zh-CN') + ' ' + msg); if (state.logs.length > 500) state.logs = state.logs.slice(-500); }
+
+/* ================= 通知权限 ================= */
+function refreshNotif(){
+  if (!('Notification' in window)) { ui.notif = 'unsupported'; return; }
+  ui.notif = Notification.permission;
+}
+function askNotif(){
+  if (!('Notification' in window)) { toast('当前浏览器不支持通知，请导出 .ics 到系统日历'); return; }
+  Notification.requestPermission().then(function(p){ ui.notif = p; render(); toast(p === 'granted' ? '闹钟权限已开启' : '未获得通知权限'); });
+}
+function notify(title, body){
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body: body, tag: 'alarm-' + Date.now() }); } catch(e){}
+}
+
+/* ================= 响铃 ================= */
+var audioCtx = null;
+function playBeep(){
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    var stopAt = Date.now() + 12000;
+    function ping(){
+      if (Date.now() > stopAt || !ringing) return;
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.28, audioCtx.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.55);
+      setTimeout(ping, 900);
+    }
+    ping();
+  } catch(e){}
+}
+function startRing(s, kind){
+  ringing = s;
+  $('#ringTitle').textContent = kind === 'test' ? '测试响铃' : (kind === 'second' ? '二次提醒' : '上班闹钟');
+  $('#ringName').textContent = s.name + ' · ' + s.start + ' - ' + s.end;
+  $('#ringBody').textContent = s.date + ' ' + wdOf(s.date) + (state.profile.name ? ' · ' + state.profile.name : '');
+  $('#ringOverlay').classList.add('show');
+  notify('⏰ ' + (kind === 'second' ? '二次提醒' : '上班闹钟'), $('#ringName').textContent);
+  playBeep();
+  log('响铃：' + s.date + ' ' + s.name + ' (' + kind + ')');
+}
+function stopRing(){
+  ringing = null;
+  $('#ringOverlay').classList.remove('show');
+}
+$('#ringStop').onclick = stopRing;
+
+function checkAlarms(){
+  if (ringing) return;
+  var now = new Date();
+  var dstr = fmtDate(now), cur = toMin(hhmm(now));
+  state.shifts.forEach(function(s){
+    if (s.alarm === false || shiftIsRest(s)) return;
+    var key = s.id;
+    var lead = state.settings.leadMin || 60;
+    var t1 = toMin(s.start) - lead;
+    var t2 = t1 + (state.settings.secondGap || 15);
+    // 跨零点处理
+    function sinceTarget(target){
+      var diff = cur - target;
+      if (target >= 1440 || diff < -720) diff += 1440;
+      return diff;
+    }
+    if (s.date === dstr) {
+      if (sinceTarget(t1) >= 0 && sinceTarget(t1) < 3 && !fired[key + ':1']) {
+        fired[key + ':1'] = 1; startRing(s, 'first'); return;
+      }
+      if (state.settings.secondOn && sinceTarget(t2) >= 0 && sinceTarget(t2) < 3 && !fired[key + ':2']) {
+        fired[key + ':2'] = 1; startRing(s, 'second'); return;
+      }
+    }
+  });
+  saveFired();
+}
+function saveFired(){
+  try { localStorage.setItem(KEY + '_fired', JSON.stringify({ day: todayStr(), map: fired })); } catch(e){}
+}
+function loadFired(){
+  try {
+    var d = JSON.parse(localStorage.getItem(KEY + '_fired') || 'null');
+    if (d && d.day === todayStr()) fired = d.map || {};
+    else fired = {};
+  } catch(e){ fired = {}; }
+}
+
+/* ================= 视图：排班 ================= */
+function renderShifts(){
+  var today = todayStr();
+  var curWs = weekStartOf(today);
+  var week = state.shifts.filter(function(s){ return weekStartOf(s.date) === curWs; }).sort(function(a,b){ return (a.date+a.start) < (b.date+b.start) ? -1 : 1; });
+  var all = state.shifts.slice().sort(function(a,b){ return (a.date+a.start) < (b.date+b.start) ? -1 : 1; });
+  var hist = all.filter(function(s){ return weekStartOf(s.date) !== curWs; }).reverse();
+  var workDays = {};
+  week.forEach(function(s){ if (!shiftIsRest(s)) workDays[s.date] = 1; });
+  var alarmCount = week.filter(function(s){ return s.alarm !== false && !shiftIsRest(s); }).length;
+
+  var html = '';
+  html += '<div class="topbar">' +
+    '<button class="circ" data-action="refresh" title="刷新">' + ICON.refresh + '</button>' +
+    '<button class="circ" data-action="addShift" title="添加排班">' + ICON.plus + '</button>' +
+  '</div>';
+  html += '<h1>Alarm</h1>';
+
+  html += '<div class="card">' +
+    '<div class="row"><div><div class="name">' + esc(state.profile.name) + '</div><div class="sub">' + esc(state.profile.store) + '</div></div>' +
+      (state.settings.autoAlarm ? '<span class="badge">' + ICON.alarm + ' 自动闹钟开启</span>' : '<span class="badge" style="background:var(--chip);color:var(--sub2)">自动闹钟关闭</span>') +
+    '</div>' +
+    '<div class="divider"></div>' +
+    '<div class="grid3">' +
+      '<div class="stat"><div class="k">本周上班</div><div class="v teal">' + Object.keys(workDays).length + ' 天</div></div>' +
+      '<div class="stat"><div class="k">提前提醒</div><div class="v">' + state.settings.leadMin + ' 分钟</div></div>' +
+      '<div class="stat right"><div class="k">已设闹钟</div><div class="v teal">' + alarmCount + ' 个</div></div>' +
+    '</div>' +
+    '<div class="sync-row"><span><i class="dot"></i>本地排班 · 已保存</span><span>' + mmdd(curWs) + ' - ' + mmdd(addDays(curWs,6)) + '</span></div>' +
+    '<div class="btn-row">' +
+      '<button class="btn teal" data-action="setWeekAlarms">' + ICON.alarm + ' 一键设闹钟</button>' +
+      '<button class="btn chip red" data-action="clearWeekAlarms">清空闹钟</button>' +
+    '</div>' +
+  '</div>';
+
+  if (ui.notif !== 'granted' && ui.notif !== 'unsupported') {
+    html += '<div class="banner">' + ICON.bell + '<span>请开启闹钟权限，确保按时响铃</span><button class="bt" data-action="askNotif">开启</button></div>';
+  }
+
+  html += '<div class="seg">' +
+    '<button class="' + (ui.seg === 'week' ? 'on' : '') + '" data-action="seg" data-v="week">本周（' + week.length + '）</button>' +
+    '<button class="' + (ui.seg === 'all' ? 'on' : '') + '" data-action="seg" data-v="all">全部（' + all.length + '）</button>' +
+  '</div>';
+
+  var list = ui.seg === 'week' ? week : all;
+  if (!list.length) {
+    html += '<div class="card empty">暂无排班<br>点右上角「+」添加，或到设置里「截图导入」</div>';
+  }
+  list.forEach(function(s){
+    var rest = shiftIsRest(s);
+    var col = shiftColor(s);
+    var on = s.alarm !== false && !rest;
+    var isToday = s.date === today;
+    html += '<div class="scard">' +
+      '<div class="d"><b>' + mmddDash(s.date) + '</b><span>' + wdOf(s.date) + '</span></div>' +
+      '<div class="bar" style="background:' + col + '"></div>' +
+      '<div class="info" data-action="editShift" data-id="' + s.id + '">' +
+        '<div class="t"><span>' + esc(s.name) + '</span>' + (isToday ? '<span class="today">今天</span>' : '') + (rest ? '' : '<span class="dur">' + fmtDur(s.start, s.end) + '</span>') + '</div>' +
+        '<div class="rng">' + (rest ? '休息' : esc(s.start) + ' - ' + esc(s.end)) + '</div>' +
+      '</div>' +
+      (rest ? '' : '<button class="alarm-btn ' + (on ? 'on ' + (col === '#7C5CFF' ? 'purple' : col === '#00B8C8' ? 'teal' : 'orange') : '') + '" data-action="toggleAlarm" data-id="' + s.id + '" title="班次闹钟">' + ICON.alarm + '</button>') +
+    '</div>';
+  });
+
+  if (hist.length) {
+    html += '<div class="card" style="padding:0">' +
+      '<button class="srow" style="width:100%;color:var(--blue);font-weight:700" data-action="toggleHistory">' +
+        '<span class="lbl" style="color:var(--blue)">' + ICON.clock + ' 历史排班（' + hist.length + ' 条）</span><span style="font-size:18px">' + (ui.historyOpen ? '⌄' : '›') + '</span>' +
+      '</button>' +
+      (ui.historyOpen ? '<div style="padding:0 16px 12px">' + hist.map(function(s){
+        return '<div class="srow" style="padding:10px 0;font-size:14px" data-action="editShift" data-id="' + s.id + '"><span>' + mmddDash(s.date) + ' ' + wdOf(s.date) + ' · ' + esc(s.name) + '</span><span class="sub">' + (shiftIsRest(s) ? '休息' : esc(s.start)+'-'+esc(s.end)) + '</span></div>';
+      }).join('') + '</div>' : '') +
+    '</div>';
+  }
+  return html;
+}
+
+/* ================= 视图：设置 ================= */
+function renderSettings(){
+  var html = '';
+  html += '<h1 style="margin-top:16px">设置</h1>';
+  html += '<div class="card"><div class="srow" data-action="editProfile" style="cursor:pointer;padding:8px 2px">' +
+    '<div class="avatar">' + ICON.user + '</div>' +
+    '<div style="flex:1"><div style="font-size:18px;font-weight:800">' + esc(state.profile.name) + '</div><div class="sub">' + esc(state.profile.store) + '</div></div>' +
+    '<span class="sub" style="font-size:19px">›</span>' +
+  '</div></div>';
+
+  html += '<div class="sec-title">功能设置</div><div class="card" style="padding:0">' +
+    '<div class="srow" data-action="alarmSettings" style="cursor:pointer"><span class="lbl">' + ICON.alarm + ' 闹钟提醒</span><span class="right"><span class="teal" style="font-size:13.5px;font-weight:700">提前 ' + state.settings.leadMin + ' 分 · 二次 +' + state.settings.secondGap + ' 分</span>' + ICON.chev + '</span></div>' +
+    '<div class="srow" data-action="shotImport" style="cursor:pointer"><span class="lbl">' + ICON.camera + ' 截图导入排班</span><span class="right">' + ICON.chev + '</span></div>' +
+    '<div class="srow"><span class="lbl">自动闹钟开关</span>' + toggleHtml('autoAlarm', state.settings.autoAlarm) + '</div>' +
+  '</div>';
+
+  html += '<div class="sec-title">系统</div><div class="card" style="padding:0">' +
+    '<div class="srow" data-action="viewLogs" style="cursor:pointer"><span class="lbl">' + ICON.doc + ' 诊断日志</span><span class="right">' + state.logs.length + ' 条' + ICON.chev + '</span></div>' +
+    '<div class="srow" data-action="exportICS" style="cursor:pointer"><span class="lbl">' + ICON.calendar + ' 导出闹钟到系统日历</span><span class="right">' + ICON.chev + '</span></div>' +
+    '<div class="srow" data-action="clearData" style="cursor:pointer"><span class="lbl" style="color:var(--red)">清空全部数据</span><span class="right">' + ICON.chev + '</span></div>' +
+  '</div>';
+
+  html += '<div class="sec-title">关于</div><div class="card" style="padding:0">' +
+    '<div class="srow"><span class="lbl">当前版本</span><span class="sub">v1.0.0-web</span></div>' +
+  '</div>';
+  html += '<div class="sub" style="text-align:center;margin:14px 6px;line-height:1.6">数据仅保存在本机浏览器 · 无需登录账号</div>';
+  return html;
+}
+function toggleHtml(k, on){ return '<button class="switch ' + (on ? 'on' : '') + '" data-action="toggleSetting" data-k="' + k + '"><i></i></button>'; }
+
+/* ================= 渲染 ================= */
+var TABS = [ { id:'shifts', label:'排班', icon:ICON.calendar }, { id:'settings', label:'设置', icon:ICON.gear } ];
+function renderTabbar(){
+  $('#tabbar').innerHTML = TABS.map(function(t){
+    return '<button class="' + (ui.tab === t.id ? 'on' : '') + '" data-action="tab" data-v="' + t.id + '">' + t.icon + '<span>' + t.label + '</span></button>';
+  }).join('');
+}
+function render(){
+  $('#view').innerHTML = ui.tab === 'shifts' ? renderShifts() : renderSettings();
+  renderTabbar();
+}
+function toast(msg){
+  var t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+
+/* ================= 弹层 ================= */
+var mask = $('#mask'), sheet = $('#sheet');
+function openSheet(title, body, onMount){
+  sheet.className = '';
+  sheet.innerHTML = '<div class="sh-head"><b>' + esc(title) + '</b><button class="close" data-action="closeSheet">×</button></div>' + body;
+  mask.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  if (onMount) onMount(sheet);
+}
+function closeSheet(){
+  mask.classList.remove('show'); sheet.className = ''; sheet.innerHTML = '';
+  document.body.style.overflow = '';
+}
+mask.addEventListener('click', function(e){ if (e.target === mask) closeSheet(); });
+
+function sheetShift(id){
+  var s = id ? state.shifts.find(function(x){ return x.id === id; }) : null;
+  var isNew = !s;
+  var d = s || { date: todayStr(), name: '早班', start: '09:30', end: '17:00', alarm: true };
+  var names = ['早班','中班','晚班','休息'];
+  var chips = names.map(function(n){ return '<button type="button" data-n="' + n + '" class="' + (d.name === n ? 'on' : '') + '">' + n + '</button>'; }).join('');
+  var body =
+    '<div class="field"><label>日期</label><input type="date" id="shDate" value="' + esc(d.date) + '"></div>' +
+    '<div class="field"><label>班次名称</label><div class="chips" id="shNames">' + chips + '</div></div>' +
+    '<div class="field"><label>自定义名称</label><input type="text" id="shName" value="' + esc(d.name) + '" placeholder="如：早班 / 中班2 / 晚班"></div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label>开始时间</label><input type="time" id="shStart" value="' + esc(d.start) + '"></div>' +
+      '<div class="field"><label>结束时间</label><input type="time" id="shEnd" value="' + esc(d.end) + '"></div>' +
+    '</div>' +
+    '<div class="field"><div class="srow" style="padding:4px 2px"><span class="lbl">该班次设上班闹钟</span>' + toggleHtml('tmpAlarm', d.alarm !== false) + '</div></div>' +
+    '<div class="sheet-actions">' + (isNew ? '' : '<button class="btn danger" data-action="deleteShift" data-id="' + s.id + '">删除</button>') + '<button class="btn teal" data-action="saveShift" data-id="' + (s ? s.id : '') + '">保存</button></div>';
+  openSheet(isNew ? '添加排班' : '编辑排班', body, function(root){
+    $$('#shNames button', root).forEach(function(b){
+      b.addEventListener('click', function(){
+        $$('#shNames button', root).forEach(function(x){ x.classList.remove('on'); });
+        b.classList.add('on');
+        $('#shName', root).value = b.dataset.n;
+        if (b.dataset.n === '休息') { $('#shStart', root).value = '00:00'; $('#shEnd', root).value = '00:00'; }
+      });
+    });
+  });
+}
+function sheetProfile(){
+  var body =
+    '<div class="field"><label>姓名</label><input type="text" id="pfName" value="' + esc(state.profile.name) + '"></div>' +
+    '<div class="field"><label>门店 / 备注</label><input type="text" id="pfStore" value="' + esc(state.profile.store) + '"></div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="saveProfile">保存</button></div>';
+  openSheet('个人信息', body);
+}
+function sheetAlarmSettings(){
+  var s = state.settings;
+  var body =
+    '<div class="srow" style="padding:4px 2px"><span class="lbl">提前响铃</span><div class="stepper"><button data-action="stepLead" data-v="-10">−</button><span>' + s.leadMin + ' 分</span><button data-action="stepLead" data-v="10">+</button></div></div>' +
+    '<div class="divider"></div>' +
+    '<div class="srow" style="padding:4px 2px"><span class="lbl">二次提醒</span>' + toggleHtml('secondOn', s.secondOn) + '</div>' +
+    (s.secondOn ? '<div class="srow" style="padding:4px 2px"><span class="lbl">二次间隔</span><div class="stepper"><button data-action="stepGap" data-v="-5">−</button><span>' + s.secondGap + ' 分</span><button data-action="stepGap" data-v="5">+</button></div></div>' : '') +
+    '<div class="divider"></div>' +
+    '<div class="srow" style="padding:4px 2px"><span class="lbl">自动跳过休息日</span>' + toggleHtml('skipRest', s.skipRest) + '</div>' +
+    '<div class="divider"></div>' +
+    '<button class="btn ghost" style="width:100%;margin-top:14px" data-action="testAlarm">' + ICON.alarm + ' 15 秒快速测试响铃</button>' +
+    '<div class="hint" style="margin:8px 4px 0">网页闹钟需保持本页面在前台；如需关闭网页也能响，请导出 .ics 到系统日历。</div>' +
+    '<div class="sheet-actions"><button class="btn teal" data-action="closeSheet">完成</button></div>';
+  openSheet('闹钟提醒', body);
+}
+function sheetLogs(){
+  var txt = state.logs.slice(-120).join('\n') || '暂无日志';
+  var body =
+    '<div class="logbox" id="logBox">' + esc(txt) + '</div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="copyLogs">复制</button><button class="btn teal" data-action="exportLogs">导出 .txt</button></div>';
+  openSheet('诊断日志', body);
+}
+
+/* ---- 截图 OCR 导入 ---- */
+var OCR_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+var OCR_LANGPATH = 'https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best_int';
+var ocrWorkerPromise = null;
+function loadOcrWorker(onProgress){
+  if (ocrWorkerPromise) return ocrWorkerPromise;
+  ocrWorkerPromise = new Promise(function(resolve, reject){
+    function start(){
+      if (!window.Tesseract) { reject(new Error('识别引擎加载失败')); return; }
+      Tesseract.createWorker('chi_sim+eng', 1, { langPath: OCR_LANGPATH, gzip: true, logger: function(m){ if (onProgress) onProgress(m); } })
+        .then(function(w){ return w.setParameters({ tessedit_pageseg_mode: '6' }).then(function(){ return w; }); })
+        .then(resolve, function(err){ ocrWorkerPromise = null; reject(err); });
+    }
+    if (window.Tesseract) { start(); return; }
+    var s = document.createElement('script'); s.src = OCR_LIB; s.async = true;
+    s.onload = start;
+    s.onerror = function(){ ocrWorkerPromise = null; reject(new Error('识别引擎脚本加载失败，请检查网络')); };
+    document.head.appendChild(s);
+  });
+  return ocrWorkerPromise;
+}
+function guessShiftName(start){
+  var h = parseInt(start.split(':')[0], 10);
+  return h < 12 ? '早班' : (h < 15 ? '中班' : '晚班');
+}
+function parseOcrShifts(raw){
+  var year = new Date().getFullYear(), today = todayStr();
+  var lines = raw.split(/\r?\n/).map(function(l){ return l.replace(/[：]/g,':').replace(/[～~]/g,'-').replace(/[^\S\n]+/g,' ').trim(); }).filter(Boolean);
+  var out = [], curDate = null;
+  var fullDateRe = /(\d{4})[-/.年]\s*(\d{1,2})[-/.月]\s*(\d{1,2})日?/;
+  var dateRe = /^(?:(\d{4})[-/.年])?\s*(\d{1,2})[-/.月]\s*(\d{1,2})日?\b/;
+  var timeRe = /(\d{1,2}:\d{2})\s*[-至]\s*(\d{1,2}:\d{2})/g;
+  var timeTest = /(\d{1,2}:\d{2})\s*[-至]\s*(\d{1,2}:\d{2})/;
+  var nameRe = /(早班|中班\d*|晚班\d*|休息班|夜班|通班|行政班|白班)/;
+  lines.forEach(function(line){
+    var compact = line.replace(/\s+/g,'');
+    var fm = compact.match(fullDateRe);
+    if (fm) curDate = fm[1]+'-'+pad2(Number(fm[2]))+'-'+pad2(Number(fm[3]));
+    else if (/今日排班/.test(compact)) curDate = today;
+    else if (/^\d{4}[-/.年]\s*\d{1,2}[月.]?\s*$/.test(compact)) return;
+    else if (!timeTest.test(line) && !curDate){
+      var dm = compact.match(dateRe);
+      if (dm) curDate = (dm[1] ? Number(dm[1]) : year)+'-'+pad2(Number(dm[2]))+'-'+pad2(Number(dm[3]));
+    }
+    timeRe.lastIndex = 0;
+    var times = [], tm;
+    while ((tm = timeRe.exec(line)) !== null) times.push([pad2(parseInt(tm[1],10))+':'+tm[1].split(':')[1], pad2(parseInt(tm[2],10))+':'+tm[2].split(':')[1]]);
+    if (!times.length || !curDate) return;
+    var t = times[times.length-1];
+    if (/休息/.test(compact) || (t[0]==='00:00' && t[1]==='00:00')) { out.push(curDate+' 休息 00:00-00:00'); return; }
+    var nm = compact.match(nameRe);
+    out.push(curDate+' '+(nm ? nm[1] : guessShiftName(t[0]))+' '+t[0]+'-'+t[1]);
+  });
+  return out;
+}
+function sheetShotImport(){
+  var body =
+    '<div class="field"><div class="shot-box" id="shotDrop">' +
+      '<div class="shot-ic">' + ICON.camera + '</div><b>选择或拍摄排班截图</b>' +
+      '<span>支持盖雅「我的排班」等截图，也可直接把截图粘贴到这里</span>' +
+      '<input type="file" id="shotFile" accept="image/*" multiple style="display:none">' +
+      '<div class="shot-thumbs" id="shotThumbs"></div>' +
+    '</div><div class="ocr-status" id="ocrStatus"></div><div class="ocr-bar" id="ocrBar"><i></i></div></div>' +
+    '<div class="field"><label>识别结果（每行一条，可手动修改）</label><textarea id="impText" placeholder="选择截图后自动填入；也可直接粘贴排班文本：&#10;12-24 早班 09:30-17:00&#10;12-25 晚班 14:00-22:00"></textarea>' +
+    '<div class="hint">日期只写 月-日 时按今年处理；同一日期同一班次重复导入会自动跳过。</div></div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="doImportShifts">解析并导入</button></div>';
+  openSheet('截图导入排班', body, function(root){
+    var drop = $('#shotDrop', root), fileEl = $('#shotFile', root), statusEl = $('#ocrStatus', root);
+    var barEl = $('#ocrBar', root), barI = barEl.querySelector('i'), thumbs = $('#shotThumbs', root), textEl = $('#impText', root);
+    var busy = false;
+    function setProgress(pct, msg){
+      if (msg) statusEl.textContent = msg;
+      if (pct >= 0) { barEl.style.display='block'; barI.style.width = Math.round(pct*100)+'%'; }
+      else barEl.style.display='none';
+    }
+    function handleFiles(files){
+      if (busy) return;
+      var imgs = Array.prototype.filter.call(files, function(f){ return /^image\//.test(f.type); });
+      if (!imgs.length) { statusEl.textContent = '未找到图片，请选择 PNG / JPG 截图'; return; }
+      busy = true; thumbs.innerHTML = '';
+      imgs.forEach(function(f){ var img = document.createElement('img'); img.src = URL.createObjectURL(f); thumbs.appendChild(img); });
+      setProgress(0, '正在加载文字识别引擎（首次需联网）…');
+      loadOcrWorker(function(m){
+        if (m.status === 'loading language traineddata' || m.status === 'initializing api') setProgress((m.progress||0)*0.6, '正在加载中文识别包…'+Math.round((m.progress||0)*100)+'%');
+        else if (m.status === 'recognizing text') setProgress(0.6+(m.progress||0)*0.4, '正在识别排班截图…'+Math.round((m.progress||0)*100)+'%');
+      }).then(function(worker){
+        var chain = Promise.resolve('');
+        imgs.forEach(function(f){ chain = chain.then(function(acc){ return worker.recognize(f).then(function(r){ return acc+'\n'+(r.data.text||''); }); }); });
+        return chain.then(function(text){
+          var parsed = parseOcrShifts(text);
+          var existing = (textEl.value||'').trim();
+          var lines = existing ? existing.split(/\n+/).filter(Boolean).concat(parsed) : parsed;
+          var uniq = [], seen = {}; lines.forEach(function(l){ if(!seen[l]){ seen[l]=1; uniq.push(l); } });
+          textEl.value = uniq.join('\n');
+          setProgress(1, parsed.length ? '识别完成，共 '+parsed.length+' 条，请核对后点「解析并导入」' : '未能识别出排班，请手动录入');
+        });
+      }).catch(function(err){ setProgress(-1, '识别失败：'+(err&&err.message?err.message:'请重试')); })
+        .then(function(){ busy = false; });
+    }
+    drop.addEventListener('click', function(e){ if (e.target.tagName !== 'IMG') fileEl.click(); });
+    fileEl.addEventListener('change', function(){ handleFiles(fileEl.files); fileEl.value=''; });
+    drop.addEventListener('dragover', function(e){ e.preventDefault(); });
+    drop.addEventListener('drop', function(e){ e.preventDefault(); if (e.dataTransfer) handleFiles(e.dataTransfer.files); });
+    var pasteHandler = function(e){
+      if (!sheet.contains(drop)) { document.removeEventListener('paste', pasteHandler); return; }
+      var items = e.clipboardData && e.clipboardData.items; if (!items) return;
+      var fs = [];
+      for (var i=0;i<items.length;i++) if (/^image\//.test(items[i].type)) { var f = items[i].getAsFile(); if (f) fs.push(f); }
+      if (fs.length) { e.preventDefault(); handleFiles(fs); }
+    };
+    document.addEventListener('paste', pasteHandler);
+  });
+}
+
+/* ================= 导出 ICS ================= */
+function exportICS(){
+  var lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Alarm PWA//CN','CALSCALE:GREGORIAN'];
+  var dnow = new Date();
+  var stamp = dnow.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  state.shifts.forEach(function(s){
+    if (s.alarm === false || shiftIsRest(s)) return;
+    var dt = dateObj(s.date);
+    var t1 = toMin(s.start) - (state.settings.leadMin || 60);
+    var dayOffset = 0;
+    if (t1 < 0) { t1 += 1440; dayOffset = -1; }
+    var a = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()+dayOffset, Math.floor(t1/60), t1%60);
+    var b = new Date(a.getTime() + 10*60000);
+    function fmt(x){ return x.getFullYear()+pad2(x.getMonth()+1)+pad2(x.getDate())+'T'+pad2(x.getHours())+pad2(x.getMinutes())+'00'; }
+    lines.push('BEGIN:VEVENT','UID:'+s.id+'@alarm-pwa','DTSTAMP:'+stamp,'DTSTART:'+fmt(a),'DTEND:'+fmt(b),'SUMMARY:'+(s.name+' 上班闹钟'),'DESCRIPTION:'+(s.date+' '+s.start+'-'+s.end),'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT0M','DESCRIPTION:上班闹钟','END:VALARM','END:VEVENT');
+  });
+  lines.push('END:VCALENDAR');
+  var blob = new Blob([lines.join('\r\n')], { type:'text/calendar;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href=url; a.download='Alarm闹钟.ics'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  toast('已导出 .ics，导入系统日历后关闭网页也能响');
+  log('导出 ICS 日历');
+}
+
+/* ================= 事件分发 ================= */
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-action]');
+  if (!el) return;
+  var a = el.dataset.action, id = el.dataset.id;
+
+  if (a === 'tab') { ui.tab = el.dataset.v; closeSheet(); render(); return; }
+  if (a === 'closeSheet') { closeSheet(); return; }
+  if (a === 'refresh') { checkAlarms(); render(); toast('已刷新'); return; }
+  if (a === 'askNotif') { askNotif(); return; }
+  if (a === 'seg') { ui.seg = el.dataset.v; render(); return; }
+  if (a === 'toggleHistory') { ui.historyOpen = !ui.historyOpen; render(); return; }
+
+  if (a === 'addShift') { sheetShift(null); return; }
+  if (a === 'editShift') { sheetShift(id); return; }
+  if (a === 'saveShift'){
+    var date = $('#shDate').value, name = ($('#shName').value||'').trim();
+    var start = $('#shStart').value, end = $('#shEnd').value;
+    var sw = sheet.querySelector('[data-action="toggleSetting"][data-k="tmpAlarm"]');
+    var alarm = sw ? sw.classList.contains('on') : true;
+    if (!date || !name || !start || !end) { toast('请填写完整'); return; }
+    if (id){ var s = state.shifts.find(function(x){return x.id===id;}); if(s){ s.date=date; s.name=name; s.start=start; s.end=end; s.alarm=alarm; } delete fired[id+':1']; delete fired[id+':2']; }
+    else state.shifts.push({ id: uid(), date: date, name: name, start: start, end: end, alarm: alarm });
+    save(); closeSheet(); render(); toast('已保存排班'); return;
+  }
+  if (a === 'deleteShift'){ state.shifts = state.shifts.filter(function(x){return x.id!==id;}); save(); closeSheet(); render(); toast('已删除'); return; }
+  if (a === 'toggleAlarm'){
+    var s2 = state.shifts.find(function(x){return x.id===id;});
+    if (s2){ s2.alarm = s2.alarm === false ? true : false; save(); render(); }
+    return;
+  }
+  if (a === 'setWeekAlarms'){
+    var ws = weekStartOf(todayStr());
+    var list = state.shifts.filter(function(s){ return weekStartOf(s.date)===ws && !shiftIsRest(s); });
+    if (!list.length) { toast('本周暂无排班'); return; }
+    list.forEach(function(s){ s.alarm = true; });
+    save(); render(); toast('已设置 '+list.length+' 个上班闹钟'); return;
+  }
+  if (a === 'clearWeekAlarms'){
+    var ws2 = weekStartOf(todayStr());
+    state.shifts.forEach(function(s){ if (weekStartOf(s.date)===ws2) s.alarm = false; });
+    save(); render(); toast('已清空本周闹钟'); return;
+  }
+
+  if (a === 'editProfile') { sheetProfile(); return; }
+  if (a === 'saveProfile'){ state.profile.name = ($('#pfName').value||'').trim() || '我'; state.profile.store = ($('#pfStore').value||'').trim(); save(); closeSheet(); render(); toast('已保存'); return; }
+  if (a === 'alarmSettings') { sheetAlarmSettings(); return; }
+  if (a === 'shotImport') { sheetShotImport(); return; }
+  if (a === 'viewLogs') { sheetLogs(); return; }
+  if (a === 'exportICS') { exportICS(); return; }
+  if (a === 'copyLogs'){
+    var t = $('#logBox').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ toast('已复制'); }, function(){ toast('复制失败，请手动选择'); });
+    else toast('请长按选择复制');
+    return;
+  }
+  if (a === 'exportLogs'){
+    var txt = state.logs.join('\n') || '暂无日志';
+    var b = new Blob([txt], {type:'text/plain;charset=utf-8'}), u = URL.createObjectURL(b);
+    var l = document.createElement('a'); l.href=u; l.download='Alarm诊断日志.txt'; document.body.appendChild(l); l.click(); document.body.removeChild(l);
+    setTimeout(function(){URL.revokeObjectURL(u);}, 3000);
+    return;
+  }
+  if (a === 'clearData'){
+    if (confirm('确定清空全部排班、个人信息与日志吗？此操作不可恢复。')){
+      state = defaultState(); fired = {}; save(); saveFired(); render(); toast('已清空全部数据');
+    }
+    return;
+  }
+  if (a === 'testAlarm'){
+    var test = { id:'test', name:'测试班次', date: todayStr(), start: hhmm(new Date()), end: hhmm(new Date()) };
+    startRing(test, 'test');
+    toast('测试响铃已启动');
+    return;
+  }
+  if (a === 'stepLead'){ state.settings.leadMin = Math.max(10, Math.min(180, state.settings.leadMin + Number(el.dataset.v))); save(); sheetAlarmSettings(); render(); return; }
+  if (a === 'stepGap'){ state.settings.secondGap = Math.max(5, Math.min(60, state.settings.secondGap + Number(el.dataset.v))); save(); sheetAlarmSettings(); render(); return; }
+
+  if (a === 'toggleSetting'){
+    var k = el.dataset.k;
+    el.classList.toggle('on');
+    var on = el.classList.contains('on');
+    if (k === 'tmpAlarm' || k === 'tmpCourseAlarm') return; // 弹层内临时开关
+    state.settings[k] = on; save();
+    if (k === 'secondOn' || k === 'skipRest') sheetAlarmSettings();
+    render();
+    return;
+  }
+
+  if (a === 'doImportShifts'){
+    var txt = ($('#impText', sheet).value || '');
+    var lines = txt.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);
+    var added = 0, skipped = 0, year = new Date().getFullYear();
+    var re = /^(?:(\d{4})[-/.年])?(\d{1,2})[-/.月](\d{1,2})日?\s*[,，]?\s*([^\d\s:：]+)\s*[,，]?\s*(\d{1,2}[:：]\d{2})\s*[-~～至]\s*(\d{1,2}[:：]\d{2})$/;
+    lines.forEach(function(line){
+      var m = line.match(re); if (!m) { skipped++; return; }
+      var y = m[1] ? Number(m[1]) : year;
+      var date = y+'-'+pad2(Number(m[2]))+'-'+pad2(Number(m[3]));
+      var name = m[4];
+      var start = m[5].replace('：',':'), end = m[6].replace('：',':');
+      if (!/^\d{2}:\d{2}$/.test(start)) start = pad2(parseInt(start.split(':')[0],10))+':'+start.split(':')[1];
+      if (!/^\d{2}:\d{2}$/.test(end)) end = pad2(parseInt(end.split(':')[0],10))+':'+end.split(':')[1];
+      if (/休/.test(name)) { start='00:00'; end='00:00'; }
+      var dup = state.shifts.some(function(x){ return x.date===date && x.name===name && x.start===start; });
+      if (dup) { skipped++; return; }
+      state.shifts.push({ id: uid(), date: date, name: name, start: start, end: end, alarm: !/休/.test(name) });
+      added++;
+    });
+    save(); closeSheet(); render();
+    toast('导入完成：新增 '+added+' 条'+(skipped?'，跳过 '+skipped+' 条（格式不符或重复）':''));
+    log('导入排班：新增 '+added+' 条');
+    return;
+  }
+});
+
+/* ================= 启动 ================= */
+load(); loadFired(); refreshNotif(); render(); checkAlarms();
+setInterval(checkAlarms, 2000);
+setInterval(function(){ if (!document.hidden && !mask.classList.contains('show')) { refreshNotif(); render(); } }, 30000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) { checkAlarms(); render(); } });
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+})();
+</script>
+</body>
+</html>
