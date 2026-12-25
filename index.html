@@ -239,7 +239,7 @@ var ICON = {
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.4.0-web';
+var APP_VERSION = 'v1.4.1-web';
 var defaultState = function(){
   return {
     profile: { name: '测试', store: '示例门店' },
@@ -600,7 +600,7 @@ function renderTraffic(){
   html += '<div class="card">' +
     '<div class="name" style="font-size:17px">苹果业务</div>' +
     '<div class="tgrid">' +
-      [['airpods','AirPods'],['airtag','AirTag'],['torras','图拉斯'],['acsBuy','ACS购买'],['installment','分期'],['renew','换新'],['recycle','回收'],['acsGift','ACS赠送']].map(function(x){
+      [['acsBuy','ACS购买'],['installment','分期'],['renew','换新'],['recycle','回收'],['acsGift','ACS赠送'],['airpods','AirPods'],['airtag','AirTag'],['torras','图拉斯']].map(function(x){
         return '<div class="tile"><div class="k">' + x[1] + '</div><div class="v' + (t ? '' : ' dash') + '">' + (t ? fmtInt(t[x[0]]) : '--') + '</div></div>';
       }).join('') +
     '</div>' +
@@ -714,7 +714,7 @@ function sheetTraffic(){
     (xuanqiOn() ? '<div class="sec-title" style="margin:4px 4px 8px">轩启销量</div>' +
       '<div class="grid2">' + inp('xqMac', 'Mac') + inp('xqIpad', 'iPad') + inp('xqIphone', 'iPhone') + inp('xqWatch', 'watch') + '</div>' : '') +
     '<div class="sec-title" style="margin:4px 4px 8px">苹果业务</div>' +
-    '<div class="grid2">' + inp('airpods', 'AirPods') + inp('airtag', 'AirTag') + inp('torras', '图拉斯') + inp('acsBuy', 'ACS购买') + inp('installment', '分期') + inp('renew', '换新') + inp('recycle', '回收') + inp('acsGift', 'ACS赠送') + '</div>' +
+    '<div class="grid2">' + inp('acsBuy', 'ACS购买') + inp('installment', '分期') + inp('renew', '换新') + inp('recycle', '回收') + inp('acsGift', 'ACS赠送') + inp('airpods', 'AirPods') + inp('airtag', 'AirTag') + inp('torras', '图拉斯') + '</div>' +
     '<div class="hint" style="margin:2px 4px 0;line-height:1.6">主机转换率 =（Mac + iPad + iPhone + watch）÷ 精准客流<br>3PP占比 = 3PP ÷ 销售额</div>' +
     '<div class="sheet-actions">' + (state.traffic[ws] ? '<button class="btn danger" data-action="clearTraffic">清空</button>' : '') +
       '<button class="btn teal" data-action="saveTraffic">保存</button></div>';
