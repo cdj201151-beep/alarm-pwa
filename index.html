@@ -93,6 +93,9 @@ h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.6px;margin:2
 .avatar{width:50px;height:50px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .avatar svg{width:30px;height:30px}
 /* traffic */
+.fy-tag{display:flex;justify-content:center;margin:-4px 0 12px}
+.fy-tag .fy-pill{background:var(--teal-soft);color:var(--teal-ink);font-size:12.5px;font-weight:800;letter-spacing:1px;padding:5px 13px;border-radius:999px;white-space:nowrap}
+.fy-tag .fy-pill i{font-style:normal;opacity:.75;letter-spacing:.5px;margin-right:5px}
 .wk-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px}
 .wk-nav .wk-btn{font-size:14.5px;font-weight:600;color:var(--sub2);padding:9px 6px;white-space:nowrap;flex-shrink:0}
 .wk-nav .wk-btn:active{opacity:.6}
@@ -197,6 +200,19 @@ function fmtDate(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' +
 function todayStr(){ return fmtDate(new Date()); }
 function addDays(dstr, n){ var d = dateObj(dstr); d.setDate(d.getDate()+n); return fmtDate(d); }
 function weekStartOf(dstr){ var d = dateObj(dstr); var w = d.getDay(); d.setDate(d.getDate() - w); return fmtDate(d); }
+/* 财周：FY27Q1WK13 锚定 2026-12-20（周日）起算，每季 13 周，FY27Q4WK13 后接 FY28Q1WK1 */
+var FISCAL_ANCHOR = '2026-12-20', FISCAL_ANCHOR_WEEK = 12, FISCAL_ANCHOR_FY = 27;
+function fiscalWeekInfo(dstr){
+  var ws = weekStartOf(dstr);
+  var idx = FISCAL_ANCHOR_WEEK + Math.round((dateObj(ws) - dateObj(FISCAL_ANCHOR)) / (7 * 86400000));
+  var fy = FISCAL_ANCHOR_FY + Math.floor(idx / 52);
+  var rem = ((idx % 52) + 52) % 52;
+  return { fy: fy, quarter: Math.floor(rem / 13) + 1, week: rem % 13 + 1, idx: idx };
+}
+function fiscalWeekLabel(dstr){
+  var f = fiscalWeekInfo(dstr);
+  return 'FY' + f.fy + 'Q' + f.quarter + 'WK' + f.week;
+}
 function mmdd(dstr){ return dstr.slice(5).replace('-', '/'); }
 function mmddDash(dstr){ return dstr.slice(5); }
 var WD = ['周日','周一','周二','周三','周四','周五','周六'];
@@ -241,7 +257,7 @@ var ICON = {
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.6.3-web';
+var APP_VERSION = 'v1.7.0-web';
 var IPVA_PROXY_BASE = 'https://ipva-proxy.app.workbuddy.host';
 var IPVA_PROXY_CODE = 'I5SPOWXEKZ';
 var GAIA_PROXY_BASE = 'https://gaia-schedule-proxy.app.workbuddy.host';
@@ -573,6 +589,9 @@ function renderTraffic(){
       '<button class="circ" data-action="refreshTraffic" title="刷新">' + ICON.refresh + '</button>' +
     '</div>' +
   '</div>';
+
+  var fyLabel = fiscalWeekLabel(ws);
+  html += '<div class="fy-tag"><span class="fy-pill">' + (ws === curWs ? '<i>本周</i>' : '') + fyLabel + '</span></div>';
 
   html += '<div class="wk-nav">' +
     '<button class="wk-btn" data-action="trafficWeek" data-v="-1">‹ 上一周</button>' +
