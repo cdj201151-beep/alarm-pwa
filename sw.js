@@ -1,4 +1,4 @@
-const CACHE = 'alarm-pwa-v3';
+const CACHE = 'alarm-pwa-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon.ico', './icons/apple-touch-icon.png', './icons/icon-192x192.png', './icons/icon-512x512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -11,6 +11,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // 版本检测请求（?t=时间戳）直连网络，不写入缓存
+  if (url.searchParams.has('t')) {
+    e.respondWith(fetch(req, { cache: 'no-store' }));
+    return;
+  }
   e.respondWith(
     fetch(req).then(res => {
       const copy = res.clone();
