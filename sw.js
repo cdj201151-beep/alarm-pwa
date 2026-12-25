@@ -1,4 +1,4 @@
-const CACHE = 'alarm-pwa-v10';
+const CACHE = 'alarm-pwa-v11';
 const ASSETS = ['./', './index.html', './manifest.json', './favicon.ico', './icons/apple-touch-icon.png', './icons/icon-192x192.png', './icons/icon-512x512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
