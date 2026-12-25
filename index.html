@@ -239,10 +239,10 @@ var ICON = {
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.3.0-web';
+var APP_VERSION = 'v1.4.0-web';
 var defaultState = function(){
   return {
-    profile: { name: '蔡一铭', store: '示例门店' },
+    profile: { name: '测试', store: '示例门店' },
     settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true, xuanqi: true },
     shifts: [],
     traffic: {},
@@ -264,8 +264,8 @@ function load(){
       state.shifts = Array.isArray(d.shifts) ? d.shifts : [];
       state.traffic = (d.traffic && typeof d.traffic === 'object' && !Array.isArray(d.traffic)) ? d.traffic : {};
       state.logs = Array.isArray(d.logs) ? d.logs : [];
-      // 一次性迁移：旧版默认姓名「林知行」更新为「蔡一铭」
-      if (state.profile.name === '林知行') { state.profile.name = '蔡一铭'; save(); }
+      // 一次性迁移：旧版默认姓名「林知行」「蔡一铭」统一更新为「测试」
+      if (state.profile.name === '林知行' || state.profile.name === '蔡一铭') { state.profile.name = '测试'; save(); }
     } else {
       seedDemo();
     }
@@ -498,6 +498,7 @@ var TRAFFIC_FIELDS = [
   { k:'sales', label:'销售额' },
   { k:'mac', label:'Mac' }, { k:'ipad', label:'iPad' }, { k:'iphone', label:'iPhone' }, { k:'watch', label:'watch' },
   { k:'xqMac', label:'轩启 Mac' }, { k:'xqIpad', label:'轩启 iPad' }, { k:'xqIphone', label:'轩启 iPhone' }, { k:'xqWatch', label:'轩启 watch' },
+  { k:'airpods', label:'AirPods' }, { k:'airtag', label:'AirTag' }, { k:'torras', label:'图拉斯' },
   { k:'acsGift', label:'ACS赠送' }, { k:'acsBuy', label:'ACS购买' },
   { k:'renew', label:'换新' }, { k:'recycle', label:'回收' },
   { k:'installment', label:'分期' }, { k:'pp1', label:'1PP' }, { k:'pp3', label:'3PP' }
@@ -599,12 +600,8 @@ function renderTraffic(){
   html += '<div class="card">' +
     '<div class="name" style="font-size:17px">苹果业务</div>' +
     '<div class="tgrid">' +
-      [['acsBuy','ACS购买'],['installment','分期'],['renew','换新'],['recycle','回收'],['acsGift','ACS赠送']].map(function(x, i, arr){
-        var full = (i === arr.length - 1);
-        return '<div class="tile"' + (full ? ' style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between"' : '') + '>' +
-          '<div class="k"' + (full ? ' style="margin:0"' : '') + '>' + x[1] + '</div>' +
-          '<div class="v' + (t ? '' : ' dash') + '">' + (t ? fmtInt(t[x[0]]) : '--') + '</div>' +
-        '</div>';
+      [['airpods','AirPods'],['airtag','AirTag'],['torras','图拉斯'],['acsBuy','ACS购买'],['installment','分期'],['renew','换新'],['recycle','回收'],['acsGift','ACS赠送']].map(function(x){
+        return '<div class="tile"><div class="k">' + x[1] + '</div><div class="v' + (t ? '' : ' dash') + '">' + (t ? fmtInt(t[x[0]]) : '--') + '</div></div>';
       }).join('') +
     '</div>' +
   '</div>';
@@ -711,14 +708,13 @@ function sheetTraffic(){
   }
   var body =
     '<div class="sub" style="margin:0 4px 12px">' + mmddDash(ws) + ' ~ ' + mmddDash(addDays(ws, 6)) + '（周日~周六）</div>' +
-    '<div class="grid2">' + inp('precise', '精准客流') + inp('sales', '销售额（元）') + '</div>' +
+    '<div class="grid2">' + inp('precise', '精准客流') + inp('sales', '销售额（元）') + inp('pp1', '1PP') + inp('pp3', '3PP') + '</div>' +
     '<div class="sec-title" style="margin:4px 4px 8px">主机销量</div>' +
     '<div class="grid2">' + inp('mac', 'Mac') + inp('ipad', 'iPad') + inp('iphone', 'iPhone') + inp('watch', 'watch') + '</div>' +
     (xuanqiOn() ? '<div class="sec-title" style="margin:4px 4px 8px">轩启销量</div>' +
       '<div class="grid2">' + inp('xqMac', 'Mac') + inp('xqIpad', 'iPad') + inp('xqIphone', 'iPhone') + inp('xqWatch', 'watch') + '</div>' : '') +
     '<div class="sec-title" style="margin:4px 4px 8px">苹果业务</div>' +
-    '<div class="grid2">' + inp('acsGift', 'ACS赠送') + inp('acsBuy', 'ACS购买') + inp('renew', '换新') + inp('recycle', '回收') + inp('installment', '分期') + inp('pp1', '1PP') + '</div>' +
-    inp('pp3', '3PP') +
+    '<div class="grid2">' + inp('airpods', 'AirPods') + inp('airtag', 'AirTag') + inp('torras', '图拉斯') + inp('acsBuy', 'ACS购买') + inp('installment', '分期') + inp('renew', '换新') + inp('recycle', '回收') + inp('acsGift', 'ACS赠送') + '</div>' +
     '<div class="hint" style="margin:2px 4px 0;line-height:1.6">主机转换率 =（Mac + iPad + iPhone + watch）÷ 精准客流<br>3PP占比 = 3PP ÷ 销售额</div>' +
     '<div class="sheet-actions">' + (state.traffic[ws] ? '<button class="btn danger" data-action="clearTraffic">清空</button>' : '') +
       '<button class="btn teal" data-action="saveTraffic">保存</button></div>';
