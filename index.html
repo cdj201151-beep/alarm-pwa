@@ -240,7 +240,7 @@ var ICON = {
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.6.0-web';
+var APP_VERSION = 'v1.6.1-web';
 var IPVA_PROXY_BASE = 'https://ipva-proxy.app.workbuddy.host';
 var IPVA_PROXY_CODE = 'I5SPOWXEKZ';
 var GAIA_PROXY_BASE = 'https://gaia-schedule-proxy.app.workbuddy.host';
@@ -1217,7 +1217,10 @@ function checkUpdate(silent){
     } else {
       ui.updateAvailable = null;
       render();
-      if (!silent) toast('已是最新版本 ' + APP_VERSION);
+      if (!silent) {
+        if (confirm('当前已是最新版本 ' + APP_VERSION + '。是否强制刷新页面（清除旧缓存）？')) applyUpdate();
+        else toast('已是最新版本 ' + APP_VERSION);
+      }
     }
   }).catch(function(err){
     if (!silent) toast('检测更新失败，请检查网络后重试');
