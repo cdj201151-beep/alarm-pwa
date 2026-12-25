@@ -125,7 +125,7 @@ h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.6px;margin:2
 .sh-head .close{width:32px;height:32px;border-radius:50%;background:var(--chip);color:var(--sub2);display:flex;align-items:center;justify-content:center;font-size:18px}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin:0 4px 6px}
-.field input[type=text],.field input[type=number],.field input[type=date],.field input[type=time],.field textarea,.field select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.field input[type=text],.field input[type=password],.field input[type=number],.field input[type=date],.field input[type=time],.field textarea,.field select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
 .field textarea{min-height:110px;resize:vertical;line-height:1.5}
 .field input:focus,.field textarea:focus{border-color:var(--teal)}
 .field .hint{font-size:12px;color:var(--sub);margin:6px 4px 0;line-height:1.5}
@@ -239,13 +239,16 @@ var ICON = {
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.4.1-web';
+var APP_VERSION = 'v1.5.0-web';
+var IPVA_PROXY_BASE = 'https://ipva-proxy.app.workbuddy.host';
+var IPVA_PROXY_CODE = 'I5SPOWXEKZ';
 var defaultState = function(){
   return {
     profile: { name: '测试', store: '示例门店' },
     settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true, xuanqi: true },
     shifts: [],
     traffic: {},
+    ipva: { token: '', userId: '', userName: '', realName: '', roleId: '', siteKey: '', siteName: '', lastSyncAt: 0 },
     logs: []
   };
 };
@@ -263,6 +266,7 @@ function load(){
       state.settings = Object.assign(defaultState().settings, d.settings || {});
       state.shifts = Array.isArray(d.shifts) ? d.shifts : [];
       state.traffic = (d.traffic && typeof d.traffic === 'object' && !Array.isArray(d.traffic)) ? d.traffic : {};
+      state.ipva = Object.assign(defaultState().ipva, (d.ipva && typeof d.ipva === 'object' && !Array.isArray(d.ipva)) ? d.ipva : {});
       state.logs = Array.isArray(d.logs) ? d.logs : [];
       // 一次性迁移：旧版默认姓名「林知行」「蔡一铭」统一更新为「测试」
       if (state.profile.name === '林知行' || state.profile.name === '蔡一铭') { state.profile.name = '测试'; save(); }
@@ -470,6 +474,15 @@ function renderSettings(){
     '<div class="srow"><span class="lbl">' + ICON.chart + ' 显示轩启销量</span>' + toggleHtml('xuanqi', xuanqiOn()) + '</div>' +
   '</div>';
 
+  var ip = state.ipva || {};
+  html += '<div class="sec-title">客流自动同步（IPVA）</div><div class="card" style="padding:0">' +
+    '<div class="srow" data-action="ipvaAccount" style="cursor:pointer"><span class="lbl">' + ICON.user + ' IPVA 账号</span><span class="right">' +
+      (ip.token ? '<span style="color:var(--teal-ink);font-weight:700;font-size:13.5px">已登录 ' + esc(ip.realName || ip.userName || '') + '</span>' : '<span class="sub" style="font-size:13.5px">未登录</span>') + ICON.chev + '</span></div>' +
+    '<div class="srow" data-action="ipvaAccount" style="cursor:pointer"><span class="lbl">' + ICON.chart + ' 门店</span><span class="right">' +
+      (ip.siteKey ? '<span style="font-size:13.5px;font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(ip.siteName) + '</span>' : '<span class="sub" style="font-size:13.5px">未选择</span>') + ICON.chev + '</span></div>' +
+    '<div class="hint" style="margin:0 14px 10px;line-height:1.6">登录 IPVA 客流系统并选好门店后，客流页点右上角刷新即可自动抓取本周「精准客流」与「门店标准客流」（与公司报表口径一致）。账号密码仅用于换取登录令牌，不保存在服务器。</div>' +
+  '</div>';
+
   html += '<div class="sec-title">系统</div><div class="card" style="padding:0">' +
     '<div class="srow" data-action="viewLogs" style="cursor:pointer"><span class="lbl">' + ICON.doc + ' 诊断日志</span><span class="right">' + state.logs.length + ' 条' + ICON.chev + '</span></div>' +
     '<div class="srow" data-action="exportICS" style="cursor:pointer"><span class="lbl">' + ICON.calendar + ' 导出闹钟到系统日历</span><span class="right">' + ICON.chev + '</span></div>' +
@@ -523,6 +536,7 @@ function trafficCalc(t){
 }
 function fmtInt(n){ return Number(n || 0).toLocaleString('zh-CN', { maximumFractionDigits: 2 }); }
 function fmtPct(v){ return v == null ? '--' : v.toFixed(2) + '%'; }
+function fmtSyncTime(ts){ var d = new Date(ts); return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
 function trafficWorkDays(ws){
   var days = {};
   state.shifts.forEach(function(s){ if (weekStartOf(s.date) === ws && !shiftIsRest(s)) days[s.date] = 1; });
@@ -570,6 +584,7 @@ function renderTraffic(){
       tile('3PP占比', c && c.pp3Ratio != null ? fmtPct(c.pp3Ratio) : '--', c && c.pp3Ratio != null ? 'teal' : 'dash') +
     '</div>' +
     '<div class="pbar"><i style="width:' + (c && c.pp3Ratio != null ? Math.max(0, Math.min(100, c.pp3Ratio)) : 0) + '%"></i></div>' +
+    (t && t.storeFlow != null ? '<div class="sub" style="margin-top:10px">门店标准客流（IPVA 标准客流）：<b style="color:var(--text);font-weight:700">' + fmtInt(t.storeFlow) + '</b>' + (t.ipvaAt ? ' · 同步于 ' + fmtSyncTime(t.ipvaAt) : '') + '</div>' : '') +
     '<div class="sub" style="margin-top:12px">' + (t ? '主机转换率 =（Mac+iPad+iPhone+watch）÷ 精准客流 · 3PP占比 = 3PP ÷ 销售额' : '点右上角铅笔录入本周精准客流与销售数据') + '</div>' +
     '<button class="btn ghost" style="width:100%;margin-top:12px" data-action="editTraffic">' + ICON.edit + ' 改客流</button>' +
   '</div>';
@@ -719,6 +734,141 @@ function sheetTraffic(){
     '<div class="sheet-actions">' + (state.traffic[ws] ? '<button class="btn danger" data-action="clearTraffic">清空</button>' : '') +
       '<button class="btn teal" data-action="saveTraffic">保存</button></div>';
   openSheet('录入客流', body);
+}
+
+/* ---- IPVA 客流自动同步（经后端代理） ---- */
+var ipvaCaptchaId = '';
+function ipvaProxyUrl(path){ return IPVA_PROXY_BASE.replace(/\/+$/, '') + path + (IPVA_PROXY_CODE ? '?sharecode=' + encodeURIComponent(IPVA_PROXY_CODE) : ''); }
+function ipvaReady(){ return !!(IPVA_PROXY_BASE && state.ipva && state.ipva.token && state.ipva.userId && state.ipva.siteKey); }
+function ipvaSetToken(t){ if (t && state.ipva && t !== state.ipva.token) { state.ipva.token = t; save(); } }
+function ipvaApi(path, body){
+  if (!IPVA_PROXY_BASE) return Promise.reject(new Error('未配置代理地址'));
+  return fetch(ipvaProxyUrl(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  }).then(function(r){ return r.json(); });
+}
+function ipvaClearLogin(keepSite){
+  state.ipva.token = ''; state.ipva.userId = ''; state.ipva.realName = ''; state.ipva.userName = ''; state.ipva.roleId = '';
+  if (!keepSite) { state.ipva.siteKey = ''; state.ipva.siteName = ''; }
+  state.ipva.lastSyncAt = 0;
+  save();
+}
+function ipvaSync(silent, wsArg){
+  if (!ipvaReady()) { if (!silent) toast('请先在设置中登录 IPVA 账号并选择门店'); return Promise.resolve(false); }
+  var ws = wsArg || trafficWs();
+  var body = { token: state.ipva.token, userId: state.ipva.userId, siteKey: state.ipva.siteKey, startDate: ws, endDate: addDays(ws, 6) };
+  if (!silent) toast('正在同步 IPVA 客流…');
+  return ipvaApi('/traffic', body).then(function(res){
+    if (res && res.token) ipvaSetToken(res.token);
+    if (!res || !res.ok) {
+      if (res && res.needLogin) {
+        ipvaClearLogin(true);
+        if (!silent) { render(); toast('IPVA 登录已过期，请重新登录'); }
+        log('IPVA 登录已过期');
+      } else {
+        if (!silent) toast((res && res.error) || '同步失败');
+        log('IPVA 同步失败：' + ((res && res.error) || '未知错误'));
+      }
+      return false;
+    }
+    var cur = state.traffic[ws] || {};
+    if (res.precise != null) cur.precise = res.precise;
+    if (res.storeFlow != null) cur.storeFlow = res.storeFlow;
+    cur.ipvaAt = Date.now();
+    if (!cur.updatedAt) cur.updatedAt = Date.now();
+    state.traffic[ws] = cur;
+    state.ipva.lastSyncAt = Date.now();
+    save();
+    if (!silent) {
+      render();
+      toast('已同步：精准客流 ' + (res.precise != null ? res.precise : '--') + ' · 门店标准客流 ' + (res.storeFlow != null ? res.storeFlow : '--'));
+    }
+    log('IPVA 同步成功：' + ws + ' 精准客流=' + res.precise + ' 标准客流=' + res.storeFlow);
+    return true;
+  }).catch(function(err){
+    if (!silent) toast('同步失败，请检查网络或代理服务');
+    log('IPVA 同步异常：' + (err && err.message ? err.message : err));
+    return false;
+  });
+}
+function ipvaLoadCaptcha(){
+  var img = $('#ipvaCapImg');
+  if (!img) return;
+  img.style.opacity = .35;
+  ipvaApi('/captcha', {}).then(function(res){
+    var im = $('#ipvaCapImg'); if (!im) return;
+    im.style.opacity = 1;
+    if (res && res.ok) { ipvaCaptchaId = res.id; im.src = res.image; }
+    else toast((res && res.error) || '验证码加载失败');
+  }).catch(function(){
+    var im = $('#ipvaCapImg'); if (im) im.style.opacity = 1;
+    toast('验证码加载失败，请检查网络');
+  });
+}
+function sheetIpvaLogin(){
+  var body =
+    '<div class="field"><label>IPVA 用户名</label><input type="text" id="ipvaUser" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入 IPVA 账号"></div>' +
+    '<div class="field"><label>密码</label><input type="password" id="ipvaPass" autocomplete="current-password" placeholder="请输入密码"></div>' +
+    '<div class="field"><label>验证码</label><div style="display:flex;gap:10px;align-items:center">' +
+      '<input type="text" id="ipvaCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入右侧验证码" style="flex:1;min-width:0">' +
+      '<img id="ipvaCapImg" data-action="ipvaRefreshCaptcha" alt="验证码" style="width:108px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);object-fit:cover;flex:none">' +
+    '</div><div class="hint" style="margin-top:6px">看不清？点图片换一张</div></div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="ipvaDoLogin">登录</button></div>';
+  openSheet('登录 IPVA 客流系统', body, function(root){
+    var img = $('#ipvaCapImg', root);
+    img.addEventListener('click', function(){ ipvaLoadCaptcha(); });
+    ipvaLoadCaptcha();
+  });
+}
+function sheetIpvaAccount(){
+  var ip = state.ipva;
+  if (!ip.token) { sheetIpvaLogin(); return; }
+  var body =
+    '<div class="card" style="box-shadow:none;border:1px solid var(--line);margin-bottom:14px;padding:2px 14px">' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">已登录账号</span><span class="sub">' + esc(ip.realName || ip.userName || '--') + '</span></div>' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">门店</span><span class="sub">' + (ip.siteKey ? esc(ip.siteName) : '未选择') + '</span></div>' +
+    '</div>' +
+    '<button class="btn teal" style="width:100%" data-action="ipvaSites">' + ICON.chart + ' ' + (ip.siteKey ? '更换门店' : '选择门店') + '</button>' +
+    '<button class="btn outline" style="width:100%;margin-top:10px" data-action="ipvaRelogin">' + ICON.refresh + ' 重新登录</button>' +
+    '<button class="btn danger" style="width:100%;margin-top:10px" data-action="ipvaLogout">退出登录</button>' +
+    '<div class="hint" style="margin:12px 4px 0;line-height:1.6">登录令牌有效期约 2 小时，过期后在客流页点刷新会提示重新登录。</div>';
+  openSheet('IPVA 客流同步', body);
+}
+function sheetIpvaSites(){
+  var ip = state.ipva;
+  if (!ip.token || !ip.userId) { sheetIpvaLogin(); return; }
+  openSheet('选择门店', '<div id="ipvaSiteBox"><div class="sub" style="padding:18px 4px;text-align:center">正在加载门店列表…</div></div>');
+  ipvaApi('/sites', { token: ip.token, userId: ip.userId }).then(function(res){
+    var box = $('#ipvaSiteBox'); if (!box) return;
+    if (res && res.token) ipvaSetToken(res.token);
+    if (!res || !res.ok) {
+      if (res && res.needLogin) { ipvaClearLogin(true); toast('IPVA 登录已过期，请重新登录'); render(); sheetIpvaLogin(); return; }
+      box.innerHTML = '<div class="hint" style="padding:14px 4px;line-height:1.6">' + esc((res && res.error) || '加载失败') + '</div>' +
+        '<div class="sheet-actions"><button class="btn ghost" data-action="ipvaSites">重试</button><button class="btn teal" data-action="closeSheet">关闭</button></div>';
+      return;
+    }
+    var sites = res.sites || [];
+    if (!sites.length) { box.innerHTML = '<div class="hint" style="padding:14px 4px">未找到门店</div>'; return; }
+    box.innerHTML = '<div class="field"><input type="text" id="ipvaSiteSearch" placeholder="搜索门店名称"></div>' +
+      '<div id="ipvaSiteList" style="max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch">' + sites.map(function(s){
+        var on = s.key === state.ipva.siteKey;
+        return '<button class="srow" style="width:100%;text-align:left;padding:13px 6px" data-action="ipvaPickSite" data-k="' + esc(s.key) + '" data-n="' + esc(s.name) + '">' +
+          '<span class="lbl" style="font-size:15px;font-weight:600;flex:1;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(s.name) + '</span></span>' +
+          (on ? '<span style="color:var(--teal-ink);font-weight:700;font-size:13px;flex:none">当前</span>' : '') + '</button>';
+      }).join('') + '</div>';
+    var si = $('#ipvaSiteSearch', box);
+    if (si) si.addEventListener('input', function(){
+      var kw = si.value.trim().toLowerCase();
+      $$('#ipvaSiteList [data-action="ipvaPickSite"]', box).forEach(function(b){
+        b.style.display = (!kw || (b.dataset.n || '').toLowerCase().indexOf(kw) >= 0 || (b.dataset.k || '').toLowerCase().indexOf(kw) >= 0) ? '' : 'none';
+      });
+    });
+  }).catch(function(){
+    var box = $('#ipvaSiteBox');
+    if (box) box.innerHTML = '<div class="hint" style="padding:14px 4px">加载失败，请检查网络</div><div class="sheet-actions"><button class="btn ghost" data-action="ipvaSites">重试</button><button class="btn teal" data-action="closeSheet">关闭</button></div>';
+  });
 }
 
 /* ---- 备份 / 恢复 ---- */
@@ -1039,7 +1189,11 @@ document.addEventListener('click', function(e){
   if (a === 'trafficWeek'){ ui.trafficWs = addDays(trafficWs(), Number(el.dataset.v) * 7); render(); return; }
   if (a === 'trafficToday'){ ui.trafficWs = null; render(); return; }
   if (a === 'editTraffic'){ sheetTraffic(); return; }
-  if (a === 'refreshTraffic'){ render(); toast('已刷新'); return; }
+  if (a === 'refreshTraffic'){
+    if (ipvaReady()) { ipvaSync(false); }
+    else { render(); toast('已刷新（未登录 IPVA 或未选门店，可点右上角铅笔手动录入）'); }
+    return;
+  }
   if (a === 'saveTraffic'){
     var tws = trafficWs(), obj = {}, any = false;
     TRAFFIC_FIELDS.forEach(function(f){
@@ -1047,7 +1201,13 @@ document.addEventListener('click', function(e){
       var v = elx ? String(elx.value).trim() : '';
       if (v !== '' && isFinite(Number(v))) { obj[f.k] = Math.max(0, Number(v)); any = true; }
     });
-    if (any) { obj.updatedAt = Date.now(); state.traffic[tws] = obj; } else { delete state.traffic[tws]; }
+    var prevT = state.traffic[tws] || {};
+    if (any) {
+      obj.updatedAt = Date.now();
+      if (prevT.storeFlow != null) obj.storeFlow = prevT.storeFlow;
+      if (prevT.ipvaAt) obj.ipvaAt = prevT.ipvaAt;
+      state.traffic[tws] = obj;
+    } else { delete state.traffic[tws]; }
     save(); closeSheet(); render(); toast(any ? '已保存客流数据' : '已清空本周客流数据');
     log('保存客流：' + tws + (any ? ' 已录入' : ' 已清空'));
     return;
@@ -1071,6 +1231,41 @@ document.addEventListener('click', function(e){
     var b = new Blob([txt], {type:'text/plain;charset=utf-8'}), u = URL.createObjectURL(b);
     var l = document.createElement('a'); l.href=u; l.download='盖雅闹钟诊断日志.txt'; document.body.appendChild(l); l.click(); document.body.removeChild(l);
     setTimeout(function(){URL.revokeObjectURL(u);}, 3000);
+    return;
+  }
+  if (a === 'ipvaAccount') { sheetIpvaAccount(); return; }
+  if (a === 'ipvaRelogin') { ipvaClearLogin(true); sheetIpvaLogin(); return; }
+  if (a === 'ipvaLogout') { ipvaClearLogin(); closeSheet(); render(); toast('已退出 IPVA 登录'); return; }
+  if (a === 'ipvaRefreshCaptcha') { ipvaLoadCaptcha(); return; }
+  if (a === 'ipvaDoLogin'){
+    var iu = (($('#ipvaUser') || {}).value || '').trim();
+    var ipw = (($('#ipvaPass') || {}).value || '');
+    var icd = (($('#ipvaCode') || {}).value || '').trim();
+    if (!iu || !ipw) { toast('请输入用户名和密码'); return; }
+    if (!icd) { toast('请输入验证码'); return; }
+    toast('正在登录…');
+    ipvaApi('/login', { username: iu, password: ipw, captchaId: ipvaCaptchaId, captchaCode: icd }).then(function(res){
+      if (!res || !res.ok) { toast((res && res.error) || '登录失败'); ipvaLoadCaptcha(); return; }
+      state.ipva.token = res.token;
+      state.ipva.userId = res.userId;
+      state.ipva.userName = res.userName || iu;
+      state.ipva.realName = res.realName || '';
+      state.ipva.roleId = res.roleId || '';
+      save();
+      log('IPVA 登录成功：' + (res.realName || iu));
+      if (state.ipva.siteKey) { closeSheet(); render(); toast('登录成功，正在同步客流…'); ipvaSync(false); }
+      else { toast('登录成功，请选择门店'); sheetIpvaSites(); }
+    }).catch(function(){ toast('登录失败，请检查网络或代理服务'); ipvaLoadCaptcha(); });
+    return;
+  }
+  if (a === 'ipvaSites') { sheetIpvaSites(); return; }
+  if (a === 'ipvaPickSite'){
+    state.ipva.siteKey = el.dataset.k || '';
+    state.ipva.siteName = el.dataset.n || '';
+    save(); closeSheet(); render();
+    toast('已选择门店：' + state.ipva.siteName);
+    log('IPVA 选择门店：' + state.ipva.siteName + ' (' + state.ipva.siteKey + ')');
+    ipvaSync(false);
     return;
   }
   if (a === 'backupData') { sheetBackup(); return; }
@@ -1176,6 +1371,12 @@ document.addEventListener('visibilitychange', function(){
   if (!document.hidden) { checkAlarms(); render(); if (Date.now() - lastUpdateCheck > 5 * 60 * 1000) checkUpdate(true); }
 });
 setTimeout(function(){ checkUpdate(true); }, 1500);
+// 已配置 IPVA 时，启动后静默同步一次本周客流（5 分钟内不重复）
+setTimeout(function(){
+  if (!ipvaReady()) return;
+  if (state.ipva.lastSyncAt && Date.now() - state.ipva.lastSyncAt < 5 * 60 * 1000) return;
+  ipvaSync(true);
+}, 2500);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
