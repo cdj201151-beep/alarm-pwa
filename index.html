@@ -232,11 +232,14 @@ var ICON = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="m5 12 4.5 4.5L19 7"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 16v-4"/><path d="M12 16V8"/><path d="M16 16v-6"/><path d="M20 16V6"/></svg>',
-  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M4 4h16"/></svg>'
 };
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
+var APP_VERSION = 'v1.2.0-web';
 var defaultState = function(){
   return {
     profile: { name: '蔡一铭', store: '示例门店' },
@@ -247,7 +250,7 @@ var defaultState = function(){
   };
 };
 var state = defaultState();
-var ui = { tab: 'shifts', seg: 'week', historyOpen: false, notif: 'default', trafficWs: null };
+var ui = { tab: 'shifts', seg: 'week', historyOpen: false, notif: 'default', trafficWs: null, updateAvailable: null, checkedUpdate: false };
 var fired = {};
 var ringing = null;
 
@@ -470,11 +473,18 @@ function renderSettings(){
     '<div class="srow" data-action="viewLogs" style="cursor:pointer"><span class="lbl">' + ICON.doc + ' 诊断日志</span><span class="right">' + state.logs.length + ' 条' + ICON.chev + '</span></div>' +
     '<div class="srow" data-action="exportICS" style="cursor:pointer"><span class="lbl">' + ICON.calendar + ' 导出闹钟到系统日历</span><span class="right">' + ICON.chev + '</span></div>' +
     '<div class="hint" style="margin:0 14px 10px">导入 .ics 后，请在手机「设置 → 通知 → 日历」里允许通知，到点才会弹出提醒</div>' +
+    '<div class="srow" data-action="backupData" style="cursor:pointer"><span class="lbl">' + ICON.down + ' 备份数据</span><span class="right">' + ICON.chev + '</span></div>' +
+    '<div class="srow" data-action="restoreData" style="cursor:pointer"><span class="lbl">' + ICON.up + ' 恢复数据</span><span class="right">' + ICON.chev + '</span></div>' +
     '<div class="srow" data-action="clearData" style="cursor:pointer"><span class="lbl" style="color:var(--red)">清空全部数据</span><span class="right">' + ICON.chev + '</span></div>' +
   '</div>';
 
   html += '<div class="sec-title">关于</div><div class="card" style="padding:0">' +
-    '<div class="srow"><span class="lbl">当前版本</span><span class="sub">v1.1.0-web</span></div>' +
+    '<div class="srow"><span class="lbl">当前版本</span><span class="sub">' + APP_VERSION + '</span></div>' +
+    '<div class="srow" data-action="checkUpdate" style="cursor:pointer"><span class="lbl">' + ICON.refresh + ' 检测更新</span><span class="right">' +
+      (ui.updateAvailable
+        ? '<span style="color:var(--teal-ink);font-weight:700;font-size:13.5px">发现新版本 ' + esc(ui.updateAvailable) + '</span>'
+        : (ui.checkedUpdate ? '<span style="color:var(--teal-ink);font-weight:700;font-size:13.5px">已是最新</span>' : '<span class="sub" style="font-size:13.5px">检查是否有新版本</span>')) +
+      ICON.chev + '</span></div>' +
   '</div>';
   html += '<div class="sub" style="text-align:center;margin:14px 6px;line-height:1.6">数据仅保存在本机浏览器 · 无需登录账号</div>';
   return html;
@@ -692,6 +702,57 @@ function sheetTraffic(){
   openSheet('录入客流', body);
 }
 
+/* ---- 备份 / 恢复 ---- */
+function backupPayload(){
+  return {
+    app: 'gaia-alarm',
+    version: APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    data: { profile: state.profile, settings: state.settings, shifts: state.shifts, traffic: state.traffic }
+  };
+}
+function backupText(){ return JSON.stringify(backupPayload(), null, 2); }
+function backupFileName(){
+  var d = new Date();
+  return '盖雅闹钟备份-' + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+}
+function sheetBackup(){
+  var weeks = Object.keys(state.traffic).length;
+  var body =
+    '<div class="card" style="box-shadow:none;border:1px solid var(--line);margin-bottom:14px;padding:2px 14px">' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">排班</span><span class="sub">' + state.shifts.length + ' 条</span></div>' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">客流</span><span class="sub">' + weeks + ' 周</span></div>' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">个人信息 / 设置</span><span class="sub">' + esc(state.profile.name) + ' · 提前 ' + state.settings.leadMin + ' 分</span></div>' +
+    '</div>' +
+    '<div class="hint" style="margin:0 4px 14px;line-height:1.6">备份包含排班、客流、个人信息与闹钟设置（不含诊断日志）。建议下载备份文件保存到「文件」或发到微信收藏；恢复时在「恢复数据」里选择该文件即可。</div>' +
+    '<button class="btn teal" style="width:100%" data-action="downloadBackup">' + ICON.down + ' 下载备份文件</button>' +
+    '<button class="btn outline" style="width:100%;margin-top:10px" data-action="copyBackup">' + ICON.doc + ' 复制备份文本</button>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">关闭</button></div>';
+  openSheet('备份数据', body);
+}
+function sheetRestore(){
+  var body =
+    '<div class="field"><label>从备份文件恢复</label>' +
+      '<button class="btn outline" style="width:100%" id="pickRestoreFile" type="button">' + ICON.up + ' 选择备份文件（.json）</button>' +
+      '<input type="file" id="resFile" accept=".json,application/json,text/plain" style="display:none">' +
+    '</div>' +
+    '<div class="field"><label>或粘贴备份文本</label><textarea id="resText" placeholder="把之前「复制备份文本」的内容粘贴到这里"></textarea></div>' +
+    '<div class="hint" style="margin:0 4px 6px;line-height:1.6">恢复会覆盖当前全部排班、客流、个人信息与设置，且不可撤销。建议先备份当前数据。</div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="doRestore">恢复</button></div>';
+  openSheet('恢复数据', body, function(root){
+    var f = $('#resFile', root), btn = $('#pickRestoreFile', root), ta = $('#resText', root);
+    btn.addEventListener('click', function(){ f.click(); });
+    f.addEventListener('change', function(){
+      var file = f.files && f.files[0]; if (!file) return;
+      var rd = new FileReader();
+      rd.onload = function(){ ta.value = String(rd.result || ''); toast('已读取备份文件，请点「恢复」'); };
+      rd.onerror = function(){ toast('读取备份文件失败'); };
+      rd.readAsText(file);
+      f.value = '';
+    });
+  });
+}
+
 /* ---- 截图 OCR 导入 ---- */
 var OCR_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 var OCR_LANGPATH = 'https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best_int';
@@ -843,6 +904,75 @@ function exportICS(){
   log('导出 ICS 日历（'+count+' 条）');
 }
 
+/* ================= 检测更新 ================= */
+var lastUpdateCheck = 0;
+function parseVer(v){ var m = String(v || '').match(/(\d+)\.(\d+)\.(\d+)/); return m ? [+m[1], +m[2], +m[3]] : null; }
+function verNewer(remote, cur){
+  var a = parseVer(remote), b = parseVer(cur);
+  if (!a || !b) return String(remote) !== String(cur);
+  for (var i = 0; i < 3; i++){ if (a[i] !== b[i]) return a[i] > b[i]; }
+  return false;
+}
+function checkUpdate(silent){
+  lastUpdateCheck = Date.now();
+  if (!silent) toast('正在检测更新…');
+  fetch('index.html?t=' + Date.now(), { cache: 'no-store' }).then(function(res){
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.text();
+  }).then(function(txt){
+    var m = txt.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+    var remote = m ? m[1] : '';
+    if (!remote) throw new Error('无法读取版本号');
+    ui.checkedUpdate = true;
+    if (verNewer(remote, APP_VERSION)) {
+      ui.updateAvailable = remote;
+      render();
+      if (!silent) {
+        if (confirm('发现新版本 ' + remote + '（当前 ' + APP_VERSION + '），是否立即更新？')) applyUpdate();
+        else toast('已取消更新');
+      } else {
+        log('检测到新版本：' + remote);
+      }
+    } else {
+      ui.updateAvailable = null;
+      render();
+      if (!silent) toast('已是最新版本 ' + APP_VERSION);
+    }
+  }).catch(function(err){
+    if (!silent) toast('检测更新失败，请检查网络后重试');
+    log('检测更新失败：' + (err && err.message ? err.message : err));
+  });
+}
+function applyUpdate(){
+  if (applyUpdate._busy) return;
+  applyUpdate._busy = true;
+  toast('正在更新，请稍候…');
+  log('开始更新到 ' + (ui.updateAvailable || '最新版本'));
+  var reloaded = false;
+  function go(){
+    if (reloaded) return; reloaded = true;
+    var base = location.href.split('?')[0].split('#')[0];
+    location.replace(base + '?u=' + Date.now());
+  }
+  var tasks = [];
+  try {
+    if ('serviceWorker' in navigator) {
+      tasks.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+        return Promise.all(rs.map(function(r){ return r.unregister(); }));
+      }).catch(function(){}));
+    }
+  } catch(e){}
+  try {
+    if (window.caches && caches.keys) {
+      tasks.push(caches.keys().then(function(ks){
+        return Promise.all(ks.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){}));
+    }
+  } catch(e){}
+  Promise.all(tasks).then(function(){ setTimeout(go, 150); });
+  setTimeout(go, 2500);
+}
+
 /* ================= 事件分发 ================= */
 document.addEventListener('click', function(e){
   var el = e.target.closest('[data-action]');
@@ -924,6 +1054,48 @@ document.addEventListener('click', function(e){
     setTimeout(function(){URL.revokeObjectURL(u);}, 3000);
     return;
   }
+  if (a === 'backupData') { sheetBackup(); return; }
+  if (a === 'downloadBackup'){
+    var btxt = backupText(), bb = new Blob([btxt], {type:'application/json;charset=utf-8'}), bu = URL.createObjectURL(bb);
+    var bl = document.createElement('a'); bl.href = bu; bl.download = backupFileName(); document.body.appendChild(bl); bl.click(); document.body.removeChild(bl);
+    setTimeout(function(){ URL.revokeObjectURL(bu); }, 4000);
+    log('备份数据：排班 ' + state.shifts.length + ' 条，客流 ' + Object.keys(state.traffic).length + ' 周');
+    toast('已生成备份文件');
+    return;
+  }
+  if (a === 'copyBackup'){
+    var ctxt = backupText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ctxt).then(function(){ toast('已复制备份文本，可粘贴到备忘录/微信收藏'); }, function(){ toast('复制失败，请改用「下载备份文件」'); });
+    } else {
+      toast('当前浏览器不支持一键复制，请改用「下载备份文件」');
+    }
+    return;
+  }
+  if (a === 'restoreData') { sheetRestore(); return; }
+  if (a === 'doRestore'){
+    var rraw = (($('#resText', sheet) || {}).value || '').trim();
+    if (!rraw) { toast('请先选择备份文件或粘贴备份文本'); return; }
+    var robj;
+    try { robj = JSON.parse(rraw); } catch(e){ toast('备份内容格式不正确'); return; }
+    var rd = robj && robj.data ? robj.data : robj;
+    if (!rd || typeof rd !== 'object' || !Array.isArray(rd.shifts)) { toast('无法识别该备份内容'); return; }
+    var rwk = (rd.traffic && typeof rd.traffic === 'object' && !Array.isArray(rd.traffic)) ? Object.keys(rd.traffic).length : 0;
+    if (!confirm('将用备份覆盖当前数据（排班 ' + rd.shifts.length + ' 条、客流 ' + rwk + ' 周），当前数据会被替换且不可恢复，确定继续吗？')) return;
+    var base0 = defaultState();
+    state.profile = Object.assign(base0.profile, (rd.profile && typeof rd.profile === 'object') ? rd.profile : {});
+    state.settings = Object.assign(base0.settings, (rd.settings && typeof rd.settings === 'object') ? rd.settings : {});
+    state.shifts = rd.shifts.filter(function(x){ return x && typeof x === 'object' && x.date && x.start && x.end; }).map(function(x){
+      return { id: x.id || uid(), date: String(x.date), name: String(x.name || '班次'), start: String(x.start), end: String(x.end), alarm: x.alarm !== false };
+    });
+    state.traffic = (rd.traffic && typeof rd.traffic === 'object' && !Array.isArray(rd.traffic)) ? rd.traffic : {};
+    if (Array.isArray(rd.logs)) state.logs = rd.logs;
+    fired = {}; save(); saveFired(); closeSheet(); render();
+    toast('已恢复：排班 ' + state.shifts.length + ' 条、客流 ' + Object.keys(state.traffic).length + ' 周');
+    log('恢复数据：排班 ' + state.shifts.length + ' 条，客流 ' + Object.keys(state.traffic).length + ' 周');
+    return;
+  }
+  if (a === 'checkUpdate') { checkUpdate(false); return; }
   if (a === 'clearData'){
     if (confirm('确定清空全部排班、客流数据、个人信息与日志吗？此操作不可恢复。')){
       state = defaultState(); fired = {}; save(); saveFired(); render(); toast('已清空全部数据');
@@ -977,10 +1149,14 @@ document.addEventListener('click', function(e){
 });
 
 /* ================= 启动 ================= */
+if (/[?&]u=\d+/.test(location.search)) { try { history.replaceState(null, '', location.href.split('?')[0] + location.hash); } catch(e){} }
 load(); loadFired(); refreshNotif(); render(); checkAlarms();
 setInterval(checkAlarms, 2000);
 setInterval(function(){ if (!document.hidden && !mask.classList.contains('show')) { refreshNotif(); render(); } }, 30000);
-document.addEventListener('visibilitychange', function(){ if (!document.hidden) { checkAlarms(); render(); } });
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden) { checkAlarms(); render(); if (Date.now() - lastUpdateCheck > 5 * 60 * 1000) checkUpdate(true); }
+});
+setTimeout(function(){ checkUpdate(true); }, 1500);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
