@@ -239,11 +239,11 @@ var ICON = {
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.2.0-web';
+var APP_VERSION = 'v1.3.0-web';
 var defaultState = function(){
   return {
     profile: { name: '蔡一铭', store: '示例门店' },
-    settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true },
+    settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true, xuanqi: true },
     shifts: [],
     traffic: {},
     logs: []
@@ -467,6 +467,7 @@ function renderSettings(){
     '<div class="srow" data-action="alarmSettings" style="cursor:pointer"><span class="lbl">' + ICON.alarm + ' 闹钟提醒</span><span class="right"><span class="teal" style="font-size:13.5px;font-weight:700">提前 ' + state.settings.leadMin + ' 分 · 二次 +' + state.settings.secondGap + ' 分</span>' + ICON.chev + '</span></div>' +
     '<div class="srow" data-action="shotImport" style="cursor:pointer"><span class="lbl">' + ICON.camera + ' 截图导入排班</span><span class="right">' + ICON.chev + '</span></div>' +
     '<div class="srow"><span class="lbl">自动闹钟开关</span>' + toggleHtml('autoAlarm', state.settings.autoAlarm) + '</div>' +
+    '<div class="srow"><span class="lbl">' + ICON.chart + ' 显示轩启销量</span>' + toggleHtml('xuanqi', xuanqiOn()) + '</div>' +
   '</div>';
 
   html += '<div class="sec-title">系统</div><div class="card" style="padding:0">' +
@@ -496,19 +497,25 @@ var TRAFFIC_FIELDS = [
   { k:'precise', label:'精准客流' },
   { k:'sales', label:'销售额' },
   { k:'mac', label:'Mac' }, { k:'ipad', label:'iPad' }, { k:'iphone', label:'iPhone' }, { k:'watch', label:'watch' },
+  { k:'xqMac', label:'轩启 Mac' }, { k:'xqIpad', label:'轩启 iPad' }, { k:'xqIphone', label:'轩启 iPhone' }, { k:'xqWatch', label:'轩启 watch' },
   { k:'acsGift', label:'ACS赠送' }, { k:'acsBuy', label:'ACS购买' },
   { k:'renew', label:'换新' }, { k:'recycle', label:'回收' },
   { k:'installment', label:'分期' }, { k:'pp1', label:'1PP' }, { k:'pp3', label:'3PP' }
 ];
 var HOST_KEYS = ['mac','ipad','iphone','watch'];
+var XQ_KEYS = ['xqMac','xqIpad','xqIphone','xqWatch'];
+var XQ_LABELS = { xqMac:'Mac', xqIpad:'iPad', xqIphone:'iPhone', xqWatch:'watch' };
+function xuanqiOn(){ return state.settings.xuanqi !== false; }
 function tNum(v){ var n = Number(v); return isFinite(n) && n > 0 ? n : 0; }
 function trafficWs(){ return ui.trafficWs || weekStartOf(todayStr()); }
 function trafficCalc(t){
-  var hosts = 0;
+  var hosts = 0, xqHosts = 0;
   HOST_KEYS.forEach(function(k){ hosts += tNum(t[k]); });
+  XQ_KEYS.forEach(function(k){ xqHosts += tNum(t[k]); });
   var precise = tNum(t.precise), sales = tNum(t.sales), pp3 = tNum(t.pp3);
   return {
     hosts: hosts,
+    xqHosts: xqHosts,
     conv: precise > 0 ? hosts / precise * 100 : null,
     pp3Ratio: sales > 0 ? pp3 / sales * 100 : null
   };
@@ -556,6 +563,8 @@ function renderTraffic(){
     '<div class="tgrid">' +
       tile('精准客流', t ? fmtInt(t.precise) : '--', t ? '' : 'dash') +
       tile('销售额', t ? '<small>¥</small>' + fmtInt(t.sales) : '--', t ? '' : 'dash') +
+      tile('1PP', t ? fmtInt(t.pp1) : '--', t ? '' : 'dash') +
+      tile('3PP', t ? fmtInt(t.pp3) : '--', t ? '' : 'dash') +
       tile('主机转换率', c && c.conv != null ? fmtPct(c.conv) : '--', c && c.conv != null ? 'teal' : 'dash') +
       tile('3PP占比', c && c.pp3Ratio != null ? fmtPct(c.pp3Ratio) : '--', c && c.pp3Ratio != null ? 'teal' : 'dash') +
     '</div>' +
@@ -575,14 +584,26 @@ function renderTraffic(){
     '</div>' +
   '</div>';
 
+  if (xuanqiOn()) {
+    html += '<div class="card">' +
+      '<div class="row"><div class="name" style="font-size:17px">轩启销量</div>' +
+        '<span class="badge" style="background:var(--chip);color:var(--sub2)">合计 ' + (c ? c.xqHosts : 0) + ' 台</span></div>' +
+      '<div class="grid4">' +
+        XQ_KEYS.map(function(k){
+          return '<div class="tile"><div class="k">' + XQ_LABELS[k] + '</div><div class="v' + (t ? '' : ' dash') + '">' + (t ? fmtInt(t[k]) : '--') + '</div></div>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  }
+
   html += '<div class="card">' +
-    '<div class="name" style="font-size:17px">其他业务</div>' +
+    '<div class="name" style="font-size:17px">苹果业务</div>' +
     '<div class="tgrid">' +
-      [['acsGift','ACS赠送'],['acsBuy','ACS购买'],['renew','换新'],['recycle','回收'],['installment','分期'],['pp1','1PP'],['pp3','3PP']].map(function(x, i, arr){
+      [['acsBuy','ACS购买'],['installment','分期'],['renew','换新'],['recycle','回收'],['acsGift','ACS赠送']].map(function(x, i, arr){
         var full = (i === arr.length - 1);
         return '<div class="tile"' + (full ? ' style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between"' : '') + '>' +
           '<div class="k"' + (full ? ' style="margin:0"' : '') + '>' + x[1] + '</div>' +
-          '<div class="v' + (t ? '' : ' dash') + '">' + (t ? fmtInt(t[x[0]]) : '--') + (full && c && c.pp3Ratio != null ? ' <small style="color:var(--sub);font-weight:700">占比 ' + fmtPct(c.pp3Ratio) + '</small>' : '') + '</div>' +
+          '<div class="v' + (t ? '' : ' dash') + '">' + (t ? fmtInt(t[x[0]]) : '--') + '</div>' +
         '</div>';
       }).join('') +
     '</div>' +
@@ -693,7 +714,9 @@ function sheetTraffic(){
     '<div class="grid2">' + inp('precise', '精准客流') + inp('sales', '销售额（元）') + '</div>' +
     '<div class="sec-title" style="margin:4px 4px 8px">主机销量</div>' +
     '<div class="grid2">' + inp('mac', 'Mac') + inp('ipad', 'iPad') + inp('iphone', 'iPhone') + inp('watch', 'watch') + '</div>' +
-    '<div class="sec-title" style="margin:4px 4px 8px">其他业务</div>' +
+    (xuanqiOn() ? '<div class="sec-title" style="margin:4px 4px 8px">轩启销量</div>' +
+      '<div class="grid2">' + inp('xqMac', 'Mac') + inp('xqIpad', 'iPad') + inp('xqIphone', 'iPhone') + inp('xqWatch', 'watch') + '</div>' : '') +
+    '<div class="sec-title" style="margin:4px 4px 8px">苹果业务</div>' +
     '<div class="grid2">' + inp('acsGift', 'ACS赠送') + inp('acsBuy', 'ACS购买') + inp('renew', '换新') + inp('recycle', '回收') + inp('installment', '分期') + inp('pp1', '1PP') + '</div>' +
     inp('pp3', '3PP') +
     '<div class="hint" style="margin:2px 4px 0;line-height:1.6">主机转换率 =（Mac + iPad + iPhone + watch）÷ 精准客流<br>3PP占比 = 3PP ÷ 销售额</div>' +
