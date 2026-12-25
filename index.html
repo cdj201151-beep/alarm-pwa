@@ -234,14 +234,17 @@ var ICON = {
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 16v-4"/><path d="M12 16V8"/><path d="M16 16v-6"/><path d="M20 16V6"/></svg>',
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>',
-  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M4 4h16"/></svg>'
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M4 4h16"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><path d="M12 12v6"/><path d="m9.5 15.5 2.5 2.5 2.5-2.5"/></svg>'
 };
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.5.0-web';
+var APP_VERSION = 'v1.6.0-web';
 var IPVA_PROXY_BASE = 'https://ipva-proxy.app.workbuddy.host';
 var IPVA_PROXY_CODE = 'I5SPOWXEKZ';
+var GAIA_PROXY_BASE = 'https://gaia-schedule-proxy.app.workbuddy.host';
+var GAIA_PROXY_CODE = '6TD3HXTQW7';
 var defaultState = function(){
   return {
     profile: { name: '测试', store: '示例门店' },
@@ -249,6 +252,7 @@ var defaultState = function(){
     shifts: [],
     traffic: {},
     ipva: { token: '', userId: '', userName: '', realName: '', roleId: '', siteKey: '', siteName: '', lastSyncAt: 0 },
+    gaia: { sid: '', personId: '', name: '', lastSyncAt: 0 },
     logs: []
   };
 };
@@ -267,6 +271,7 @@ function load(){
       state.shifts = Array.isArray(d.shifts) ? d.shifts : [];
       state.traffic = (d.traffic && typeof d.traffic === 'object' && !Array.isArray(d.traffic)) ? d.traffic : {};
       state.ipva = Object.assign(defaultState().ipva, (d.ipva && typeof d.ipva === 'object' && !Array.isArray(d.ipva)) ? d.ipva : {});
+      state.gaia = Object.assign(defaultState().gaia, (d.gaia && typeof d.gaia === 'object' && !Array.isArray(d.gaia)) ? d.gaia : {});
       state.logs = Array.isArray(d.logs) ? d.logs : [];
       // 一次性迁移：旧版默认姓名「林知行」「蔡一铭」统一更新为「测试」
       if (state.profile.name === '林知行' || state.profile.name === '蔡一铭') { state.profile.name = '测试'; save(); }
@@ -393,6 +398,7 @@ function renderShifts(){
 
   var html = '';
   html += '<div class="topbar">' +
+    '<button class="circ" data-action="syncGaia" title="同步盖雅排班">' + ICON.cloud + '</button>' +
     '<button class="circ" data-action="refresh" title="刷新">' + ICON.refresh + '</button>' +
     '<button class="circ" data-action="addShift" title="添加排班">' + ICON.plus + '</button>' +
   '</div>';
@@ -408,7 +414,7 @@ function renderShifts(){
       '<div class="stat"><div class="k">提前提醒</div><div class="v">' + state.settings.leadMin + ' 分钟</div></div>' +
       '<div class="stat right"><div class="k">已设闹钟</div><div class="v teal">' + alarmCount + ' 个</div></div>' +
     '</div>' +
-    '<div class="sync-row"><span><i class="dot"></i>本地排班 · 已保存</span><span>' + mmdd(curWs) + ' - ' + mmdd(addDays(curWs,6)) + '</span></div>' +
+    '<div class="sync-row"><span><i class="dot"></i>' + (state.gaia && state.gaia.lastSyncAt ? '盖雅同步 · ' + mmdd(todayStr()) + ' ' + hhmm(new Date(state.gaia.lastSyncAt)) : '本地排班 · 已保存') + '</span><span>' + mmdd(curWs) + ' - ' + mmdd(addDays(curWs,6)) + '</span></div>' +
     '<div class="btn-row">' +
       '<button class="btn teal" data-action="setWeekAlarms">' + ICON.alarm + ' 一键设闹钟</button>' +
       '<button class="btn chip red" data-action="clearWeekAlarms">清空闹钟</button>' +
@@ -426,7 +432,7 @@ function renderShifts(){
 
   var list = ui.seg === 'week' ? week : all;
   if (!list.length) {
-    html += '<div class="card empty">暂无排班<br>点右上角「+」添加，或到设置里「截图导入」</div>';
+    html += '<div class="card empty">暂无排班<br>点右上角云朵同步盖雅排班，或点「+」手动添加</div>';
   }
   list.forEach(function(s){
     var rest = shiftIsRest(s);
@@ -472,6 +478,13 @@ function renderSettings(){
     '<div class="srow" data-action="shotImport" style="cursor:pointer"><span class="lbl">' + ICON.camera + ' 截图导入排班</span><span class="right">' + ICON.chev + '</span></div>' +
     '<div class="srow"><span class="lbl">自动闹钟开关</span>' + toggleHtml('autoAlarm', state.settings.autoAlarm) + '</div>' +
     '<div class="srow"><span class="lbl">' + ICON.chart + ' 显示轩启销量</span>' + toggleHtml('xuanqi', xuanqiOn()) + '</div>' +
+  '</div>';
+
+  var ga = state.gaia || {};
+  html += '<div class="sec-title">排班自动同步（盖雅）</div><div class="card" style="padding:0">' +
+    '<div class="srow" data-action="gaiaAccount" style="cursor:pointer"><span class="lbl">' + ICON.user + ' 盖雅账号</span><span class="right">' +
+      (ga.sid ? '<span style="color:var(--teal-ink);font-weight:700;font-size:13.5px">已登录 ' + esc(ga.name || ga.personId || '') + '</span>' : '<span class="sub" style="font-size:13.5px">未登录</span>') + ICON.chev + '</span></div>' +
+    '<div class="hint" style="margin:0 14px 10px;line-height:1.6">使用 Persona 统一账号（MyWorkbench）登录后，在排班页点右上角云朵按钮即可自动拉取本周盖雅排班。账号密码仅用于换取登录会话，不保存在服务器。</div>' +
   '</div>';
 
   var ip = state.ipva || {};
@@ -871,6 +884,105 @@ function sheetIpvaSites(){
   });
 }
 
+/* ---- 盖雅排班自动同步（经后端代理） ---- */
+var gaiaPendingSid = '';
+function gaiaProxyUrl(path){ return GAIA_PROXY_BASE.replace(/\/+$/, '') + path + (GAIA_PROXY_CODE ? '?sharecode=' + encodeURIComponent(GAIA_PROXY_CODE) : ''); }
+function gaiaReady(){ return !!(GAIA_PROXY_BASE && state.gaia && state.gaia.sid); }
+function gaiaApi(path, body){
+  if (!GAIA_PROXY_BASE) return Promise.reject(new Error('未配置代理地址'));
+  return fetch(gaiaProxyUrl(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  }).then(function(r){ return r.json(); });
+}
+function gaiaClearLogin(){
+  state.gaia.sid = ''; state.gaia.personId = ''; state.gaia.name = ''; state.gaia.lastSyncAt = 0;
+  save();
+}
+function gaiaSync(silent, wsArg){
+  if (!gaiaReady()) { if (!silent) { toast('请先在设置中登录盖雅账号'); sheetGaiaLogin(); } return Promise.resolve(false); }
+  var ws = wsArg || weekStartOf(todayStr());
+  var startDate = ws, endDate = addDays(ws, 6);
+  if (!silent) toast('正在同步盖雅排班…');
+  return gaiaApi('/schedule', { sid: state.gaia.sid, startDate: startDate, endDate: endDate }).then(function(res){
+    if (!res || !res.ok) {
+      if (res && res.needLogin) {
+        gaiaClearLogin();
+        if (!silent) { render(); toast('盖雅登录已过期，请重新登录'); }
+        log('盖雅登录已过期'); save();
+      } else {
+        if (!silent) toast((res && res.error) || '同步失败');
+        log('盖雅同步失败：' + ((res && res.error) || '未知错误')); save();
+      }
+      return false;
+    }
+    var list = (res.shifts || []).filter(function(x){ return x && x.date >= startDate && x.date <= endDate; });
+    if (!list.length) {
+      state.gaia.lastSyncAt = Date.now(); save();
+      if (!silent) { render(); toast('本周盖雅暂无排班'); }
+      log('盖雅同步：' + ws + ' 返回 0 条');
+      return true;
+    }
+    var prev = {};
+    state.shifts.forEach(function(s){ if (weekStartOf(s.date) === ws) prev[s.date + '|' + s.start] = s; });
+    state.shifts = state.shifts.filter(function(s){ return weekStartOf(s.date) !== ws; });
+    var added = 0;
+    list.forEach(function(x){
+      var old = prev[x.date + '|' + x.start];
+      var rest = !!x.off || !x.start || !x.end;
+      state.shifts.push({
+        id: uid(), date: x.date,
+        name: x.name || (rest ? '休息' : '班次'),
+        start: rest ? '00:00' : x.start,
+        end: rest ? '00:00' : x.end,
+        alarm: rest ? false : (old ? old.alarm !== false : true)
+      });
+      added++;
+    });
+    state.gaia.lastSyncAt = Date.now();
+    save();
+    if (!silent) { render(); toast('已同步本周排班：' + added + ' 条'); }
+    log('盖雅同步成功：' + ws + ' 共 ' + added + ' 条（接口返回 ' + (res.total != null ? res.total : added) + '）');
+    return true;
+  }).catch(function(err){
+    if (!silent) toast('同步失败，请检查网络或代理服务');
+    log('盖雅同步异常：' + (err && err.message ? err.message : err));
+    return false;
+  });
+}
+function sheetGaiaLogin(){
+  var body =
+    '<div class="field"><label>盖雅账号（Persona / MyWorkbench 用户名）</label><input type="text" id="gaiaUser" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入账号"></div>' +
+    '<div class="field"><label>密码</label><input type="password" id="gaiaPass" autocomplete="current-password" placeholder="请输入密码"></div>' +
+    '<div class="hint" style="margin:0 4px 8px;line-height:1.6">登录 Persona 统一账号（MyWorkbench）后即可自动同步盖雅排班。若账号开启二次验证，下一步会要求输入验证码。</div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="gaiaDoLogin">登录</button></div>';
+  openSheet('登录盖雅账号', body);
+}
+function sheetGaiaStep(sid, hint){
+  gaiaPendingSid = sid || '';
+  var body =
+    '<div class="field"><label>验证码</label><input type="text" id="gaiaOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="请输入短信/邮箱验证码"></div>' +
+    '<div class="hint" style="margin:0 4px 8px;line-height:1.6">' + esc(hint || '账号开启了两步验证，请输入收到的验证码') + '</div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="gaiaDoStep">验证</button></div>';
+  openSheet('盖雅二次验证', body);
+}
+function sheetGaiaAccount(){
+  var ga = state.gaia;
+  if (!ga.sid) { sheetGaiaLogin(); return; }
+  var body =
+    '<div class="card" style="box-shadow:none;border:1px solid var(--line);margin-bottom:14px;padding:2px 14px">' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">已登录账号</span><span class="sub">' + esc(ga.name || '--') + '</span></div>' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">工号</span><span class="sub">' + esc(ga.personId || '--') + '</span></div>' +
+      '<div class="srow" style="padding:11px 0"><span class="lbl" style="font-size:14.5px">上次同步</span><span class="sub">' + (ga.lastSyncAt ? mmdd(todayStr()) + ' ' + hhmm(new Date(ga.lastSyncAt)) : '尚未同步') + '</span></div>' +
+    '</div>' +
+    '<button class="btn teal" style="width:100%" data-action="syncGaia">' + ICON.cloud + ' 立即同步本周排班</button>' +
+    '<button class="btn outline" style="width:100%;margin-top:10px" data-action="gaiaRelogin">' + ICON.refresh + ' 重新登录</button>' +
+    '<button class="btn danger" style="width:100%;margin-top:10px" data-action="gaiaLogout">退出登录</button>' +
+    '<div class="hint" style="margin:12px 4px 0;line-height:1.6">同步会按周覆盖该周已有排班（同日期同开始时间的闹钟开关会保留）。</div>';
+  openSheet('盖雅排班同步', body);
+}
+
 /* ---- 备份 / 恢复 ---- */
 function backupPayload(){
   return {
@@ -1266,6 +1378,64 @@ document.addEventListener('click', function(e){
     toast('已选择门店：' + state.ipva.siteName);
     log('IPVA 选择门店：' + state.ipva.siteName + ' (' + state.ipva.siteKey + ')');
     ipvaSync(false);
+    return;
+  }
+  if (a === 'syncGaia'){
+    if (!gaiaReady()) { toast('请先在设置中登录盖雅账号'); sheetGaiaLogin(); return; }
+    closeSheet();
+    gaiaSync(false);
+    return;
+  }
+  if (a === 'gaiaAccount') { sheetGaiaAccount(); return; }
+  if (a === 'gaiaRelogin') { gaiaClearLogin(); sheetGaiaLogin(); return; }
+  if (a === 'gaiaLogout'){
+    var gsid0 = state.gaia.sid;
+    gaiaClearLogin();
+    if (gsid0) gaiaApi('/logout', { sid: gsid0 }).catch(function(){});
+    closeSheet(); render(); toast('已退出盖雅登录');
+    return;
+  }
+  if (a === 'gaiaDoLogin'){
+    var gu = (($('#gaiaUser') || {}).value || '').trim();
+    var gp = (($('#gaiaPass') || {}).value || '');
+    if (!gu || !gp) { toast('请输入盖雅账号和密码'); return; }
+    toast('正在登录盖雅…');
+    gaiaApi('/login', { username: gu, password: gp }).then(function(res){
+      if (res && res.ok) {
+        state.gaia.sid = res.sid; state.gaia.personId = res.personId || ''; state.gaia.name = res.name || gu;
+        save();
+        log('盖雅登录成功：' + (res.name || gu) + ' 工号 ' + (res.personId || '--') + (res.gatewayOk === false ? '（网关未就绪）' : ''));
+        closeSheet(); render();
+        if (res.gatewayOk === false) toast('已登录，但排班网关未就绪，同步可能失败');
+        else { toast('登录成功，正在同步排班…'); gaiaSync(false); }
+      } else if (res && (res.needStep || res.needOtp)) {
+        sheetGaiaStep(res.sid, res.error || '');
+      } else {
+        toast((res && res.error) || '登录失败');
+        log('盖雅登录失败：' + ((res && res.error) || '未知错误')); save();
+      }
+    }).catch(function(){ toast('登录失败，请检查网络或代理服务'); });
+    return;
+  }
+  if (a === 'gaiaDoStep'){
+    var gc = (($('#gaiaOtp') || {}).value || '').trim();
+    if (!gc) { toast('请输入验证码'); return; }
+    toast('正在验证…');
+    gaiaApi('/login-step', { sid: gaiaPendingSid, fields: { otp: gc, totp: gc, emailCode: gc, smsCode: gc } }).then(function(res){
+      if (res && res.ok) {
+        state.gaia.sid = res.sid || gaiaPendingSid; state.gaia.personId = res.personId || ''; state.gaia.name = res.name || '';
+        save();
+        log('盖雅二次验证通过：' + (res.name || '') + ' 工号 ' + (res.personId || '--'));
+        closeSheet(); render();
+        if (res.gatewayOk === false) toast('已登录，但排班网关未就绪，同步可能失败');
+        else { toast('登录成功，正在同步排班…'); gaiaSync(false); }
+      } else if (res && res.needStep) {
+        sheetGaiaStep(res.sid || gaiaPendingSid, res.error || '');
+        toast(res.error || '验证码不正确');
+      } else {
+        toast((res && res.error) || '验证失败');
+      }
+    }).catch(function(){ toast('验证失败，请检查网络'); });
     return;
   }
   if (a === 'backupData') { sheetBackup(); return; }
