@@ -28,7 +28,7 @@ body{background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMa
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea,select{font:inherit;color:var(--text)}
 #app{max-width:480px;margin:0 auto;min-height:100vh;position:relative}
-#view{padding:calc(14px + env(safe-area-inset-top)) 16px calc(98px + env(safe-area-inset-bottom))}
+#view{padding:calc(14px + env(safe-area-inset-top)) 16px calc(108px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
 .circ{width:44px;height:44px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;color:var(--text);border:1px solid var(--line)}
 .circ:active{transform:scale(.94)}
@@ -111,8 +111,8 @@ h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.6px;margin:2
 .grid4 .tile .k{font-size:12px;margin-bottom:5px}
 .grid4 .tile .v{font-size:19px}
 /* bottom tabbar */
-#tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:flex;gap:6px;background:var(--nav-bg);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(17,24,39,.06);border-radius:22px 22px 0 0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:40}
-#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 0 8px;border-radius:20px;color:var(--sub2);font-size:12.5px;font-weight:700;letter-spacing:.2px}
+#tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:calc(100% - 32px);max-width:448px;display:flex;gap:6px;background:var(--nav-bg);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 8px 28px rgba(17,24,39,.12);border-radius:999px;padding:6px;z-index:40}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 0 8px;border-radius:999px;color:var(--sub2);font-size:12.5px;font-weight:700;letter-spacing:.2px}
 #tabbar button svg{width:25px;height:25px}
 #tabbar button.on{background:var(--teal-soft);color:var(--teal-ink)}
 /* sheet */
