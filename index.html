@@ -145,6 +145,14 @@ h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.6px;margin:2
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--sub2)}
 .chips button.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-ink)}
+.acct-list{display:flex;flex-direction:column;gap:8px}
+.acct-item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.acct-item.on{border-color:var(--teal);background:var(--teal-soft)}
+.acct-item .ai-main{flex:1;min-width:0}
+.acct-item .ai-main b{display:block;font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.acct-item .ai-main span{display:block;font-size:11.5px;color:var(--sub);margin-top:2px}
+.acct-item .acct-del{flex:none;width:28px;height:28px;border-radius:50%;background:var(--chip);color:var(--sub2);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.acct-item .acct-del:active{opacity:.6}
 /* screenshot import */
 .shot-box{border:1.5px dashed var(--line);border-radius:16px;padding:18px 14px;text-align:center;background:var(--card)}
 .shot-box .shot-ic{width:44px;height:44px;margin:0 auto 8px;border-radius:14px;background:var(--teal-soft);color:var(--teal-ink);display:flex;align-items:center;justify-content:center}
@@ -257,7 +265,7 @@ var ICON = {
 
 /* ================= 状态 ================= */
 var KEY = 'alarm_pwa_v1';
-var APP_VERSION = 'v1.7.0-web';
+var APP_VERSION = 'v1.8.0-web';
 var IPVA_PROXY_BASE = 'https://ipva-proxy.app.workbuddy.host';
 var IPVA_PROXY_CODE = 'I5SPOWXEKZ';
 var GAIA_PROXY_BASE = 'https://gaia-schedule-proxy.app.workbuddy.host';
@@ -265,11 +273,12 @@ var GAIA_PROXY_CODE = '6TD3HXTQW7';
 var defaultState = function(){
   return {
     profile: { name: '测试', store: '示例门店' },
-    settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true, xuanqi: true },
+    settings: { leadMin: 60, secondOn: true, secondGap: 15, skipRest: true, autoAlarm: true, xuanqi: true, remember: true },
     shifts: [],
     traffic: {},
     ipva: { token: '', userId: '', userName: '', realName: '', roleId: '', siteKey: '', siteName: '', lastSyncAt: 0 },
     gaia: { sid: '', personId: '', name: '', lastSyncAt: 0 },
+    accounts: [],
     logs: []
   };
 };
@@ -289,6 +298,7 @@ function load(){
       state.traffic = (d.traffic && typeof d.traffic === 'object' && !Array.isArray(d.traffic)) ? d.traffic : {};
       state.ipva = Object.assign(defaultState().ipva, (d.ipva && typeof d.ipva === 'object' && !Array.isArray(d.ipva)) ? d.ipva : {});
       state.gaia = Object.assign(defaultState().gaia, (d.gaia && typeof d.gaia === 'object' && !Array.isArray(d.gaia)) ? d.gaia : {});
+      state.accounts = Array.isArray(d.accounts) ? d.accounts.filter(function(a){ return a && (a.type === 'gaia' || a.type === 'ipva') && a.user && a.pass; }) : [];
       state.logs = Array.isArray(d.logs) ? d.logs : [];
       // 一次性迁移：旧版默认姓名「林知行」「蔡一铭」统一更新为「测试」
       if (state.profile.name === '林知行' || state.profile.name === '蔡一铭') { state.profile.name = '测试'; save(); }
@@ -515,6 +525,7 @@ function renderSettings(){
 
   html += '<div class="sec-title">系统</div><div class="card" style="padding:0">' +
     '<div class="srow" data-action="viewLogs" style="cursor:pointer"><span class="lbl">' + ICON.doc + ' 诊断日志</span><span class="right">' + state.logs.length + ' 条' + ICON.chev + '</span></div>' +
+    '<div class="srow" data-action="accounts" style="cursor:pointer"><span class="lbl">' + ICON.user + ' 已保存账号</span><span class="right">' + (state.accounts || []).length + ' 个' + ICON.chev + '</span></div>' +
     '<div class="srow" data-action="exportICS" style="cursor:pointer"><span class="lbl">' + ICON.calendar + ' 导出闹钟到系统日历</span><span class="right">' + ICON.chev + '</span></div>' +
     '<div class="hint" style="margin:0 14px 10px">导入 .ics 后，请在手机「设置 → 通知 → 日历」里允许通知，到点才会弹出提醒</div>' +
     '<div class="srow" data-action="backupData" style="cursor:pointer"><span class="lbl">' + ICON.down + ' 备份数据</span><span class="right">' + ICON.chev + '</span></div>' +
@@ -758,7 +769,7 @@ function sheetDisclaimer(){
   var terms = [
     '本页面为个人效率辅助工具，非 Apple、盖雅工场或 IPVA 官方出品。',
     '所有排班及客流数据均通过用户本人合法授权的账号在本地会话中获取，仅供个人时间管理与参考；如与官方系统数据存在差异，请以官方平台为准。',
-    '账号密码、登录会话及排班、客流数据仅保存在本机浏览器（localStorage）中，诊断日志不会记录密码；仅在您主动点击同步时，经自建代理转发至对应的官方系统，不上传至其他第三方服务器。',
+    '账号密码（含您选择保存的登录账号）、登录会话及排班、客流数据仅保存在本机浏览器（localStorage）中，诊断日志不会记录密码；仅在您主动点击同步时，经自建代理转发至对应的官方系统，不上传至其他第三方服务器。',
     '本页面运行于浏览器环境，受浏览器后台策略、锁屏或切换应用、静音与专注模式、系统通知权限及网络状况影响，网页闹钟提醒或数据同步可能存在延迟或未触发风险；需要锁屏后可靠提醒时，请导出 .ics 到系统日历或使用系统自带闹钟。请务必结合实际安排核对重要上班时间，开发者不对因数据延迟、误差或漏提醒造成的任何损失承担责任。',
     '本页面托管于 GitHub Pages，同步代理为个人自建服务，可能因网络、平台策略或服务调整而中断。',
     '请勿将本应用用于任何违反所在机构规定或法律法规的用途；继续使用即视为同意以上条款。'
@@ -875,14 +886,86 @@ function ipvaLoadCaptcha(){
     toast('验证码加载失败，请检查网络');
   });
 }
-function sheetIpvaLogin(){
+/* ---- 本地保存的账号 ---- */
+function maskPass(p){ return p ? '••••••' : ''; }
+function accountsOf(type){ return (state.accounts || []).filter(function(a){ return a && a.type === type; }); }
+function lastAccount(type){
+  var list = accountsOf(type).slice();
+  list.sort(function(a, b){ return (b.lastUsedAt || b.updatedAt || 0) - (a.lastUsedAt || a.updatedAt || 0); });
+  return list[0] || null;
+}
+function saveAccount(type, user, pass, name){
+  if (!user || !pass) return;
+  if (!Array.isArray(state.accounts)) state.accounts = [];
+  var hit = state.accounts.filter(function(a){ return a.type === type && a.user === user; })[0];
+  if (hit) { hit.pass = pass; if (name) hit.name = name; hit.updatedAt = Date.now(); hit.lastUsedAt = Date.now(); }
+  else state.accounts.push({ id: uid(), type: type, user: user, pass: pass, name: name || '', updatedAt: Date.now(), lastUsedAt: Date.now() });
+  save();
+}
+function removeAccount(id){ state.accounts = (state.accounts || []).filter(function(a){ return a.id !== id; }); save(); }
+function accountPickerInner(type, curUser){
+  var list = accountsOf(type).slice().sort(function(a, b){ return (b.lastUsedAt || b.updatedAt || 0) - (a.lastUsedAt || a.updatedAt || 0); });
+  if (!list.length) return '';
+  return '<div class="acct-list">' + list.map(function(a){
+    return '<div class="acct-item ' + (curUser && a.user === curUser ? 'on' : '') + '" data-action="pickAccount" data-type="' + type + '" data-id="' + esc(a.id) + '">' +
+      '<div class="ai-main"><b>' + esc(a.user) + '</b><span>' + esc(a.name || (type === 'gaia' ? '盖雅账号' : 'IPVA 账号')) + ' · 密码 ' + maskPass(a.pass) + '</span></div>' +
+      '<button class="acct-del" data-action="deleteAccount" data-type="' + type + '" data-id="' + esc(a.id) + '" title="删除">×</button>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+function accountPickerField(type, curUser){
+  var inner = accountPickerInner(type, curUser);
+  if (!inner) return '';
+  return '<div class="field" id="acctPickWrap"><label>已保存账号（点一下切换）</label>' + inner + '</div>';
+}
+function sheetAccounts(){
+  function rows(type, label){
+    var list = accountsOf(type).slice().sort(function(a, b){ return (b.lastUsedAt || b.updatedAt || 0) - (a.lastUsedAt || a.updatedAt || 0); });
+    if (!list.length) return '<div style="font-size:12.5px;color:var(--sub);padding:8px 4px">暂无已保存的' + label + '账号</div>';
+    return list.map(function(a){
+      return '<div class="acct-item" style="margin-bottom:8px">' +
+        '<div class="ai-main"><b>' + esc(a.user) + '</b><span>' + esc(a.name || label + '账号') + ' · 密码 ' + maskPass(a.pass) + '</span></div>' +
+        '<button class="acct-del" data-action="deleteAccount" data-type="' + type + '" data-id="' + esc(a.id) + '" data-manager="1" title="删除">×</button>' +
+      '</div>';
+    }).join('');
+  }
   var body =
-    '<div class="field"><label>IPVA 用户名</label><input type="text" id="ipvaUser" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入 IPVA 账号"></div>' +
-    '<div class="field"><label>密码</label><input type="password" id="ipvaPass" autocomplete="current-password" placeholder="请输入密码"></div>' +
+    '<div class="sec-title" style="margin:0 2px 8px">盖雅账号（Persona）</div>' + rows('gaia', '盖雅') +
+    '<div class="sec-title" style="margin:14px 2px 8px">IPVA 客流账号</div>' + rows('ipva', 'IPVA') +
+    '<div class="hint" style="margin:12px 2px;font-size:12.5px;color:var(--sub);line-height:1.6">账号密码仅保存在本机浏览器（localStorage），不上传服务器、不写入备份文件。删除后需重新手动输入；登录成功后如开启「保存账号密码到本机」也会自动收录。</div>' +
+    '<button class="btn teal" style="width:100%" data-action="addAccount">' + ICON.plus + ' 添加账号</button>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">关闭</button></div>';
+  openSheet('账号管理', body);
+}
+function sheetAccountAdd(){
+  var body =
+    '<div class="field"><label>账号类型</label><div class="chips" id="accTypes">' +
+      '<button type="button" data-t="gaia" class="on">盖雅（Persona）</button><button type="button" data-t="ipva">IPVA 客流</button></div></div>' +
+    '<div class="field"><label>账号 / 用户名</label><input type="text" id="accUser" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="请输入账号"></div>' +
+    '<div class="field"><label>密码</label><input type="password" id="accPass" autocomplete="off" placeholder="请输入密码"></div>' +
+    '<div class="field"><label>备注（可选）</label><input type="text" id="accName" placeholder="如：门店账号 / 个人号"></div>' +
+    '<div class="hint" style="margin:0 4px 8px;font-size:12.5px;color:var(--sub);line-height:1.6">保存后登录时会自动填入最近使用的账号，也可在登录页点一下已保存账号快速切换。</div>' +
+    '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="saveAccount">保存账号</button></div>';
+  openSheet('添加账号', body, function(root){
+    $$('#accTypes button', root).forEach(function(b){
+      b.addEventListener('click', function(){
+        $$('#accTypes button', root).forEach(function(x){ x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+    });
+  });
+}
+function sheetIpvaLogin(){
+  var last = lastAccount('ipva');
+  var body =
+    accountPickerField('ipva', last ? last.user : '') +
+    '<div class="field"><label>IPVA 用户名</label><input type="text" id="ipvaUser" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入 IPVA 账号" value="' + esc(last ? last.user : '') + '"></div>' +
+    '<div class="field"><label>密码</label><input type="password" id="ipvaPass" autocomplete="current-password" placeholder="请输入密码" value="' + esc(last ? last.pass : '') + '"></div>' +
     '<div class="field"><label>验证码</label><div style="display:flex;gap:10px;align-items:center">' +
       '<input type="text" id="ipvaCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入右侧验证码" style="flex:1;min-width:0">' +
       '<img id="ipvaCapImg" data-action="ipvaRefreshCaptcha" alt="验证码" style="width:108px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);object-fit:cover;flex:none">' +
     '</div><div class="hint" style="margin-top:6px">看不清？点图片换一张</div></div>' +
+    '<div class="srow" style="padding:4px 2px"><span class="lbl" style="font-size:14px">保存账号密码到本机</span>' + toggleHtml('remember', state.settings.remember !== false) + '</div>' +
     '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="ipvaDoLogin">登录</button></div>';
   openSheet('登录 IPVA 客流系统', body, function(root){
     var img = $('#ipvaCapImg', root);
@@ -901,7 +984,7 @@ function sheetIpvaAccount(){
     '<button class="btn teal" style="width:100%" data-action="ipvaSites">' + ICON.chart + ' ' + (ip.siteKey ? '更换门店' : '选择门店') + '</button>' +
     '<button class="btn outline" style="width:100%;margin-top:10px" data-action="ipvaRelogin">' + ICON.refresh + ' 重新登录</button>' +
     '<button class="btn danger" style="width:100%;margin-top:10px" data-action="ipvaLogout">退出登录</button>' +
-    '<div class="hint" style="margin:12px 4px 0;line-height:1.6">登录令牌有效期约 2 小时，过期后在客流页点刷新会提示重新登录。</div>';
+    '<div class="hint" style="margin:12px 4px 0;line-height:1.6">登录令牌有效期约 2 小时，过期后在客流页点刷新会提示重新登录。已保存的账号密码会保留在本机，重新登录时自动填入。</div>';
   openSheet('IPVA 客流同步', body);
 }
 function sheetIpvaSites(){
@@ -940,7 +1023,7 @@ function sheetIpvaSites(){
 }
 
 /* ---- 盖雅排班自动同步（经后端代理） ---- */
-var gaiaPendingSid = '';
+var gaiaPendingSid = '', gaiaPendingUser = '', gaiaPendingPass = '';
 function gaiaProxyUrl(path){ return GAIA_PROXY_BASE.replace(/\/+$/, '') + path + (GAIA_PROXY_CODE ? '?sharecode=' + encodeURIComponent(GAIA_PROXY_CODE) : ''); }
 function gaiaReady(){ return !!(GAIA_PROXY_BASE && state.gaia && state.gaia.sid); }
 function gaiaApi(path, body){
@@ -1007,10 +1090,13 @@ function gaiaSync(silent, wsArg){
   });
 }
 function sheetGaiaLogin(){
+  var last = lastAccount('gaia');
   var body =
-    '<div class="field"><label>盖雅账号（Persona / MyWorkbench 用户名）</label><input type="text" id="gaiaUser" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入账号"></div>' +
-    '<div class="field"><label>密码</label><input type="password" id="gaiaPass" autocomplete="current-password" placeholder="请输入密码"></div>' +
-    '<div class="hint" style="margin:0 4px 8px;line-height:1.6">登录 Persona 统一账号（MyWorkbench）后即可自动同步盖雅排班。若账号开启二次验证，下一步会要求输入验证码。</div>' +
+    accountPickerField('gaia', last ? last.user : '') +
+    '<div class="field"><label>盖雅账号（Persona / MyWorkbench 用户名）</label><input type="text" id="gaiaUser" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入账号" value="' + esc(last ? last.user : '') + '"></div>' +
+    '<div class="field"><label>密码</label><input type="password" id="gaiaPass" autocomplete="current-password" placeholder="请输入密码" value="' + esc(last ? last.pass : '') + '"></div>' +
+    '<div class="srow" style="padding:4px 2px"><span class="lbl" style="font-size:14px">保存账号密码到本机</span>' + toggleHtml('remember', state.settings.remember !== false) + '</div>' +
+    '<div class="hint" style="margin:0 4px 8px;font-size:12.5px;color:var(--sub);line-height:1.6">登录 Persona 统一账号（MyWorkbench）后即可自动同步盖雅排班。若账号开启二次验证，下一步会要求输入验证码。账号仅保存在本机浏览器，退出登录不会删除。</div>' +
     '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn teal" data-action="gaiaDoLogin">登录</button></div>';
   openSheet('登录盖雅账号', body);
 }
@@ -1034,7 +1120,7 @@ function sheetGaiaAccount(){
     '<button class="btn teal" style="width:100%" data-action="syncGaia">' + ICON.cloud + ' 立即同步本周排班</button>' +
     '<button class="btn outline" style="width:100%;margin-top:10px" data-action="gaiaRelogin">' + ICON.refresh + ' 重新登录</button>' +
     '<button class="btn danger" style="width:100%;margin-top:10px" data-action="gaiaLogout">退出登录</button>' +
-    '<div class="hint" style="margin:12px 4px 0;line-height:1.6">同步会按周覆盖该周已有排班（同日期同开始时间的闹钟开关会保留）。</div>';
+    '<div class="hint" style="margin:12px 4px 0;line-height:1.6">同步会按周覆盖该周已有排班（同日期同开始时间的闹钟开关会保留）。退出登录不会删除已保存的账号密码。</div>';
   openSheet('盖雅排班同步', body);
 }
 
@@ -1404,6 +1490,47 @@ document.addEventListener('click', function(e){
     setTimeout(function(){URL.revokeObjectURL(u);}, 3000);
     return;
   }
+  if (a === 'accounts') { sheetAccounts(); return; }
+  if (a === 'addAccount') { sheetAccountAdd(); return; }
+  if (a === 'pickAccount'){
+    var acc = (state.accounts || []).filter(function(x){ return x.id === id; })[0];
+    if (!acc) return;
+    acc.lastUsedAt = Date.now(); save();
+    var uel = acc.type === 'ipva' ? $('#ipvaUser') : $('#gaiaUser');
+    var pel = acc.type === 'ipva' ? $('#ipvaPass') : $('#gaiaPass');
+    if (uel) uel.value = acc.user;
+    if (pel) pel.value = acc.pass;
+    $$('.acct-item', sheet).forEach(function(x){ if (x.dataset.id) x.classList.toggle('on', x.dataset.id === id); });
+    toast('已填入「' + acc.user + '」，点登录即可');
+    return;
+  }
+  if (a === 'deleteAccount'){
+    var delType = el.dataset.type || '';
+    removeAccount(id);
+    if (el.dataset.manager) { sheetAccounts(); }
+    else {
+      var wrap = $('#acctPickWrap', sheet);
+      if (wrap && delType) {
+        var inner = accountPickerInner(delType, '');
+        if (inner) wrap.innerHTML = '<label>已保存账号（点一下切换）</label>' + inner;
+        else wrap.style.display = 'none';
+      }
+    }
+    toast('已删除保存的账号');
+    render();
+    return;
+  }
+  if (a === 'saveAccount'){
+    var at = (($('#accTypes .on') || {}).dataset || {}).t || 'gaia';
+    var au = (($('#accUser') || {}).value || '').trim();
+    var apw = (($('#accPass') || {}).value || '');
+    var an = (($('#accName') || {}).value || '').trim();
+    if (!au || !apw) { toast('请输入账号和密码'); return; }
+    saveAccount(at, au, apw, an);
+    log('保存账号：' + (at === 'gaia' ? '盖雅' : 'IPVA') + ' ' + au);
+    sheetAccounts(); render(); toast('已保存账号：' + au);
+    return;
+  }
   if (a === 'ipvaAccount') { sheetIpvaAccount(); return; }
   if (a === 'ipvaRelogin') { ipvaClearLogin(true); sheetIpvaLogin(); return; }
   if (a === 'ipvaLogout') { ipvaClearLogin(); closeSheet(); render(); toast('已退出 IPVA 登录'); return; }
@@ -1423,6 +1550,7 @@ document.addEventListener('click', function(e){
       state.ipva.realName = res.realName || '';
       state.ipva.roleId = res.roleId || '';
       save();
+      if (state.settings.remember !== false) saveAccount('ipva', iu, ipw, res.realName || '');
       log('IPVA 登录成功：' + (res.realName || iu));
       if (state.ipva.siteKey) { closeSheet(); render(); toast('登录成功，正在同步客流…'); ipvaSync(false); }
       else { toast('登录成功，请选择门店'); sheetIpvaSites(); }
@@ -1463,11 +1591,13 @@ document.addEventListener('click', function(e){
       if (res && res.ok) {
         state.gaia.sid = res.sid; state.gaia.personId = res.personId || ''; state.gaia.name = res.name || gu;
         save();
+        if (state.settings.remember !== false) saveAccount('gaia', gu, gp, res.name || '');
         log('盖雅登录成功：' + (res.name || gu) + ' 工号 ' + (res.personId || '--') + (res.gatewayOk === false ? '（网关未就绪）' : ''));
         closeSheet(); render();
         if (res.gatewayOk === false) toast('已登录，但排班网关未就绪，同步可能失败');
         else { toast('登录成功，正在同步排班…'); gaiaSync(false); }
       } else if (res && (res.needStep || res.needOtp)) {
+        gaiaPendingUser = gu; gaiaPendingPass = gp;
         sheetGaiaStep(res.sid, res.error || '');
       } else {
         toast((res && res.error) || '登录失败');
@@ -1484,6 +1614,7 @@ document.addEventListener('click', function(e){
       if (res && res.ok) {
         state.gaia.sid = res.sid || gaiaPendingSid; state.gaia.personId = res.personId || ''; state.gaia.name = res.name || '';
         save();
+        if (state.settings.remember !== false && gaiaPendingUser && gaiaPendingPass) saveAccount('gaia', gaiaPendingUser, gaiaPendingPass, res.name || '');
         log('盖雅二次验证通过：' + (res.name || '') + ' 工号 ' + (res.personId || '--'));
         closeSheet(); render();
         if (res.gatewayOk === false) toast('已登录，但排班网关未就绪，同步可能失败');
